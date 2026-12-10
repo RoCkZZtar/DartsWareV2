@@ -1,29 +1,27 @@
 <script setup lang="ts">
-import dartLogo from '../../assets/darticon.png'
-
 defineProps<{
   sections: readonly { id: string; label: string }[]
   activeSectionId: string
+  expanded: boolean
 }>()
+
+
 </script>
 
 <template>
   <aside class="sidebar">
-    <a class="brand" href="#uebersicht" aria-label="Ruit Darts – Übersicht">
-      <img class="brand-logo" :src="dartLogo" alt="" />
-      <span class="brand-name">Ruit<span>Darts</span></span>
-    </a>
-
-    <nav class="navigation" aria-label="Hauptnavigation">
+    <nav id="sidebar-navigation" class="navigation" :class="{ expanded }" aria-label="Hauptnavigation">
       <ul>
         <li v-for="section in sections" :key="section.id">
           <a
             class="nav-link"
             :href="`#${section.id}`"
             :aria-current="section.id === activeSectionId ? 'page' : undefined"
+            :aria-label="expanded ? undefined : section.label"
+            :title="expanded ? undefined : section.label"
           >
             <span class="nav-icon" :class="`icon-${section.id}`" aria-hidden="true"></span>
-            <span>{{ section.label }}</span>
+            <span v-if="expanded" class="nav-label">{{ section.label }}</span>
           </a>
         </li>
       </ul>
@@ -34,30 +32,11 @@ defineProps<{
 <style scoped>
 .sidebar {
   position: sticky;
-  top: 0;
+  top: 86px;
   align-self: start;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100vh - 86px);
+  min-height: calc(100dvh - 86px);
   background: #fff;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 86px;
-  padding-inline: 25px;
-  border-bottom: 1px solid var(--line);
-  color: inherit;
-  text-decoration: none;
-  transition: background-color 160ms ease;
-}
-
-.brand-logo {
-  display: block;
-  width: 72px;
-  height: auto;
-  mix-blend-mode: multiply;
 }
 
 .icon-training {
@@ -85,18 +64,12 @@ defineProps<{
   background: currentColor;
 }
 
-.brand-name {
-  font-size: 21px;
-  font-weight: 750;
-  letter-spacing: -0.055em;
-}
-
-.brand-name span {
-  color: var(--accent);
-}
-
 .navigation {
-  padding: 21px 14px;
+  padding: 21px 8px;
+}
+
+.navigation.expanded {
+  padding-inline: 14px;
 }
 
 .navigation ul {
@@ -124,6 +97,11 @@ defineProps<{
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
+.navigation:not(.expanded) .nav-link {
+  justify-content: center;
+  padding-inline: 0;
+}
+
 .nav-link[aria-current='page'] {
   border-color: #dceade;
   background: #eaf3eb;
@@ -141,10 +119,6 @@ defineProps<{
 }
 
 @media (hover: hover) {
-  .brand:hover {
-    background: #f0f5ef;
-  }
-
   .nav-link:hover {
     border-color: #e0ebe0;
     background: #f0f5ef;
@@ -157,7 +131,7 @@ defineProps<{
   }
 }
 
-.brand:focus-visible, .nav-link:focus-visible {
+.nav-link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -3px;
 }
@@ -199,20 +173,11 @@ defineProps<{
 }
 
 @media (max-width: 600px) {
-  .brand {
-    justify-content: center;
-    padding-inline: 8px;
-  }
-
-  .brand-name {
-    display: none;
-  }
-
   .navigation {
     padding: 14px 6px;
   }
 
-  .nav-link {
+  .navigation:not(.expanded) .nav-link {
     flex-direction: column;
     justify-content: center;
     gap: 5px;
@@ -223,7 +188,7 @@ defineProps<{
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .brand, .nav-link {
+  .nav-link {
     transition: none;
   }
 }

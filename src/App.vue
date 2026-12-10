@@ -12,6 +12,7 @@ const sections = [
 
 const fragment = ref(window.location.hash.slice(1))
 const activeSection = computed(() => sections.find(({ id }) => id === fragment.value) ?? sections[0])
+const sidebarExpanded = ref(false)
 
 function syncFragment() {
   fragment.value = window.location.hash.slice(1)
@@ -22,12 +23,19 @@ onUnmounted(() => window.removeEventListener('hashchange', syncFragment))
 </script>
 
 <template>
-  <div class="layout">
-    <SidebarNav :sections="sections" :active-section-id="activeSection.id" />
+  <div class="layout" :class="{ 'sidebar-expanded': sidebarExpanded }">
+    <Topbar
+      :title="activeSection.id === 'uebersicht' ? '' : activeSection.label"
+      :expanded="sidebarExpanded"
+      @toggle="sidebarExpanded = !sidebarExpanded"
+    />
+    <SidebarNav
+      :sections="sections"
+      :active-section-id="activeSection.id"
+      :expanded="sidebarExpanded"
+    />
 
-    <main class="workspace" :aria-label="activeSection.label">
-      <Topbar :title="activeSection.label" />
-    </main>
+    <main class="workspace" :aria-label="activeSection.label"></main>
   </div>
 </template>
 
@@ -51,14 +59,30 @@ body {
 
 .layout {
   display: grid;
-  grid-template-columns: 252px minmax(0, 1fr);
+  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-rows: 86px 1fr;
   min-height: 100vh;
   min-height: 100dvh;
+  transition: grid-template-columns 160ms ease;
+}
+
+.layout.sidebar-expanded {
+  grid-template-columns: 252px minmax(0, 1fr);
 }
 
 @media (max-width: 600px) {
   .layout {
-    grid-template-columns: 94px minmax(0, 1fr);
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  .layout.sidebar-expanded {
+    grid-template-columns: min(220px, 62vw) minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layout {
+    transition: none;
   }
 }
 </style>
