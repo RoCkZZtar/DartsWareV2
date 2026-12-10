@@ -10,6 +10,7 @@ defineEmits<{ toggle: [] }>()
 <template>
   <header class="topbar">
     <button
+      id="sidebar-toggle"
       class="menu-toggle"
       type="button"
       aria-controls="sidebar-navigation"
@@ -26,11 +27,15 @@ defineEmits<{ toggle: [] }>()
 
 <style scoped>
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 0;
-  min-height: 86px;
+  min-width: 0;
+  min-height: var(--topbar-height);
   padding: 16px 15px;
   border-bottom: 1px solid var(--line);
   background: #fff;
@@ -72,6 +77,7 @@ defineEmits<{ toggle: [] }>()
 }
 
 .brand-name {
+  flex-shrink: 0;
   color: inherit;
   font-size: 21px;
   font-weight: 750;
@@ -94,5 +100,20 @@ defineEmits<{ toggle: [] }>()
   font-weight: 700;
   letter-spacing: -0.045em;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    padding: 10px 8px;
+  }
+
+  .topbar h1 {
+    min-width: 0;
+    margin-left: 16px;
+    font-size: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 </style>

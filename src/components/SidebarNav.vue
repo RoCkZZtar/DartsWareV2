@@ -4,24 +4,22 @@ defineProps<{
   activeSectionId: string
   expanded: boolean
 }>()
-
-
+defineEmits<{ navigate: [] }>()
 </script>
 
 <template>
-  <aside class="sidebar">
-    <nav id="sidebar-navigation" class="navigation" :class="{ expanded }" aria-label="Hauptnavigation">
+  <aside v-show="expanded" class="sidebar">
+    <nav id="sidebar-navigation" class="navigation" aria-label="Hauptnavigation">
       <ul>
         <li v-for="section in sections" :key="section.id">
           <a
             class="nav-link"
             :href="`#${section.id}`"
             :aria-current="section.id === activeSectionId ? 'page' : undefined"
-            :aria-label="expanded ? undefined : section.label"
-            :title="expanded ? undefined : section.label"
+            @click="$emit('navigate')"
           >
             <span class="nav-icon" :class="`icon-${section.id}`" aria-hidden="true"></span>
-            <span v-if="expanded" class="nav-label">{{ section.label }}</span>
+            <span class="nav-label">{{ section.label }}</span>
           </a>
         </li>
       </ul>
@@ -32,10 +30,12 @@ defineProps<{
 <style scoped>
 .sidebar {
   position: sticky;
-  top: 86px;
+  top: var(--topbar-height);
+  grid-column: 1;
+  grid-row: 2;
   align-self: start;
-  min-height: calc(100vh - 86px);
-  min-height: calc(100dvh - 86px);
+  min-height: calc(100vh - var(--topbar-height));
+  min-height: calc(100dvh - var(--topbar-height));
   background: #fff;
 }
 
@@ -65,11 +65,7 @@ defineProps<{
 }
 
 .navigation {
-  padding: 21px 8px;
-}
-
-.navigation.expanded {
-  padding-inline: 14px;
+  padding: 21px 14px;
 }
 
 .navigation ul {
@@ -95,11 +91,6 @@ defineProps<{
   line-height: 1.25;
   text-decoration: none;
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
-}
-
-.navigation:not(.expanded) .nav-link {
-  justify-content: center;
-  padding-inline: 0;
 }
 
 .nav-link[aria-current='page'] {
@@ -173,17 +164,14 @@ defineProps<{
 }
 
 @media (max-width: 600px) {
-  .navigation {
-    padding: 14px 6px;
-  }
-
-  .navigation:not(.expanded) .nav-link {
-    flex-direction: column;
-    justify-content: center;
-    gap: 5px;
-    min-height: 58px;
-    padding: 6px 3px;
-    font-size: 11px;
+  .sidebar {
+    position: fixed;
+    inset: var(--topbar-height) auto 0 0;
+    z-index: 20;
+    width: min(280px, 85vw);
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 

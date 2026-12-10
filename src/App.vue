@@ -18,8 +18,27 @@ function syncFragment() {
   fragment.value = window.location.hash.slice(1)
 }
 
-onMounted(() => window.addEventListener('hashchange', syncFragment))
-onUnmounted(() => window.removeEventListener('hashchange', syncFragment))
+function closeSidebar() {
+  sidebarExpanded.value = false
+  document.getElementById('sidebar-toggle')?.focus()
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && sidebarExpanded.value) closeSidebar()
+}
+
+function onNavigate() {
+  if (window.matchMedia('(max-width: 600px)').matches) closeSidebar()
+}
+
+onMounted(() => {
+  window.addEventListener('hashchange', syncFragment)
+  window.addEventListener('keydown', onKeydown)
+})
+onUnmounted(() => {
+  window.removeEventListener('hashchange', syncFragment)
+  window.removeEventListener('keydown', onKeydown)
+})
 </script>
 
 <template>
@@ -33,7 +52,15 @@ onUnmounted(() => window.removeEventListener('hashchange', syncFragment))
       :sections="sections"
       :active-section-id="activeSection.id"
       :expanded="sidebarExpanded"
+      @navigate="onNavigate"
     />
+    <button
+      v-if="sidebarExpanded"
+      class="sidebar-backdrop"
+      type="button"
+      aria-label="Menü schließen"
+      @click="closeSidebar"
+    ></button>
 
     <main class="workspace" :aria-label="activeSection.label"></main>
   </div>
@@ -47,6 +74,7 @@ onUnmounted(() => window.removeEventListener('hashchange', syncFragment))
   font-synthesis: none;
   --accent: #286044;
   --line: #e8ede7;
+  --topbar-height: 86px;
 }
 
 *, *::before, *::after {
@@ -59,8 +87,8 @@ body {
 
 .layout {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  grid-template-rows: 86px 1fr;
+  grid-template-columns: 0 minmax(0, 1fr);
+  grid-template-rows: var(--topbar-height) 1fr;
   min-height: 100vh;
   min-height: 100dvh;
   transition: grid-template-columns 160ms ease;
@@ -70,13 +98,34 @@ body {
   grid-template-columns: 252px minmax(0, 1fr);
 }
 
+.workspace {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
 @media (max-width: 600px) {
-  .layout {
-    grid-template-columns: 72px minmax(0, 1fr);
+  :root {
+    --topbar-height: 64px;
   }
 
+  .layout,
   .layout.sidebar-expanded {
-    grid-template-columns: min(220px, 62vw) minmax(0, 1fr);
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: var(--topbar-height) 0 0;
+    z-index: 10;
+    padding: 0;
+    border: 0;
+    background: rgb(20 30 23 / 28%);
   }
 }
 
