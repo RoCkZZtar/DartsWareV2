@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import SidebarNav from './components/SidebarNav.vue'
 import Topbar from './components/Topbar.vue'
+import PictureCarousel from './components/PictureCarousel.vue'
 
 const sections = [
   { id: 'uebersicht', label: 'Übersicht' },
@@ -62,7 +63,9 @@ onUnmounted(() => {
       @click="closeSidebar"
     ></button>
 
-    <main class="workspace" :aria-label="activeSection.label"></main>
+    <main class="workspace" :aria-label="activeSection.label">
+      <PictureCarousel v-if="activeSection.id === 'uebersicht'" />
+    </main>
   </div>
 </template>
 
