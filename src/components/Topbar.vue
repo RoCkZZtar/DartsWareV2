@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import messages from './Topbar.i18n.json'
+
+const { t } = useI18n({ useScope: 'local', messages })
+
 defineProps<{
   title: string
   expanded: boolean
@@ -15,12 +20,12 @@ defineEmits<{ toggle: [] }>()
       type="button"
       aria-controls="sidebar-navigation"
       :aria-expanded="expanded"
-      :aria-label="expanded ? 'Sidebar einklappen' : 'Sidebar aufklappen'"
+      :aria-label="expanded ? t('collapseSidebar') : t('expandSidebar')"
       @click="$emit('toggle')"
     >
       <span class="burger-icon" aria-hidden="true"><span></span><span></span><span></span></span>
     </button>
-    <a class="brand-name" href="#uebersicht" aria-label="DartsRuit – Übersicht">Darts<span>Ruit</span></a>
+    <a class="brand-name" href="#uebersicht" :aria-label="t('home')">{{ t('brandPrefix') }}<span>{{ t('brandSuffix') }}</span></a>
     <h1 v-if="title">{{ title }}</h1>
   </header>
 </template>

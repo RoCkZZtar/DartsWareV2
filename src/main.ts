@@ -1,4 +1,9 @@
 import { createApp } from 'vue'
 import App from './App.vue'
+import { createAppI18n } from './i18n'
+import messages from '../index.i18n.json'
 
-createApp(App).mount('#app')
+const i18n = createAppI18n()
+i18n.global.setLocaleMessage('de', messages.de)
+document.title = i18n.global.t('title')
+createApp(App).use(i18n).mount('#app')

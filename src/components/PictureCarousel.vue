@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import messages from './PictureCarousel.i18n.json'
+
+const { t } = useI18n({ useScope: 'local', messages })
 
 const imageFiles = import.meta.glob<string>('../../assets/main/*.{jpg,jpeg,png,webp,avif}', {
   eager: true,
@@ -8,7 +12,7 @@ const imageFiles = import.meta.glob<string>('../../assets/main/*.{jpg,jpeg,png,w
 })
 const images = Object.entries(imageFiles)
   .sort(([a], [b]) => a.localeCompare(b, 'de', { numeric: true }))
-  .map(([path, src], index) => ({ path, src, alt: `DartsRuit – Bild ${index + 1}` }))
+  .map(([path, src], index) => ({ path, src, number: index + 1 }))
 const canSwipe = images.length > 1
 // Repeat two images at each end so the preview cards stay visible while the loop wraps.
 const firstPosition = canSwipe ? 2 : 0
@@ -102,12 +106,12 @@ function cardStyle(index: number) {
   <section
     class="gallery"
     aria-labelledby="gallery-title"
-    aria-roledescription="Karussell"
+    :aria-roledescription="t('carousel')"
     @keydown="onKeydown"
   >
     <header class="gallery-heading">
-      <p class="eyebrow">DartsRuit</p>
-      <h1 id="gallery-title">Unsere Bilder</h1>
+      <p class="eyebrow">{{ t('brand') }}</p>
+      <h1 id="gallery-title">{{ t('title') }}</h1>
     </header>
 
     <template v-if="images.length">
@@ -137,26 +141,26 @@ function cardStyle(index: number) {
             :aria-hidden="index !== position"
           >
             <div class="picture-card">
-              <img :src="image.src" :alt="image.alt" draggable="false" />
+              <img :src="image.src" :alt="t('imageAlt', { number: image.number })" draggable="false" />
             </div>
           </div>
         </div>
       </div>
 
-      <nav v-if="canSwipe" class="pagination" aria-label="Bild auswählen">
+      <nav v-if="canSwipe" class="pagination" :aria-label="t('selectImage')">
         <button
           v-for="(image, index) in images"
           :key="image.path"
           type="button"
           class="dot-button"
-          :aria-label="`Bild ${index + 1} anzeigen`"
+          :aria-label="t('showImage', { number: index + 1 })"
           :aria-current="index === activeIndex ? 'true' : undefined"
           @click="selectImage(index)"
         ><span></span></button>
       </nav>
-      <p class="sr-only" role="status" aria-atomic="true">Bild {{ activeIndex + 1 }} von {{ images.length }}</p>
+      <p class="sr-only" role="status" aria-atomic="true">{{ t('status', { number: activeIndex + 1, count: images.length }) }}</p>
     </template>
-    <p v-else class="empty-state">Noch keine Bilder vorhanden.</p>
+    <p v-else class="empty-state">{{ t('empty') }}</p>
   </section>
 </template>
 

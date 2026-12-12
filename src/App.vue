@@ -1,18 +1,21 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import messages from './App.i18n.json'
 import SidebarNav from './components/SidebarNav.vue'
 import Topbar from './components/Topbar.vue'
 import PictureCarousel from './components/PictureCarousel.vue'
 
-const sections = [
-  { id: 'uebersicht', label: 'Übersicht' },
-  { id: 'spielen', label: 'Spielen' },
-  { id: 'training', label: 'Training' },
-  { id: 'statistiken', label: 'Statistiken' },
-] as const
+const { t } = useI18n({ useScope: 'local', messages })
+const sections = computed(() => [
+  { id: 'uebersicht', label: t('sections.uebersicht') },
+  { id: 'spielen', label: t('sections.spielen') },
+  { id: 'training', label: t('sections.training') },
+  { id: 'statistiken', label: t('sections.statistiken') },
+] as const)
 
 const fragment = ref(window.location.hash.slice(1))
-const activeSection = computed(() => sections.find(({ id }) => id === fragment.value) ?? sections[0])
+const activeSection = computed(() => sections.value.find(({ id }) => id === fragment.value) ?? sections.value[0])
 const sidebarExpanded = ref(false)
 
 function syncFragment() {
@@ -59,7 +62,7 @@ onUnmounted(() => {
       v-if="sidebarExpanded"
       class="sidebar-backdrop"
       type="button"
-      aria-label="Menü schließen"
+      :aria-label="t('closeMenu')"
       @click="closeSidebar"
     ></button>
 

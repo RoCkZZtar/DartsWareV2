@@ -2,11 +2,12 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PictureCarousel from '../components/PictureCarousel.vue'
+import { createAppI18n } from '../i18n'
 
 enableAutoUnmount(afterEach)
 
 function mountCarousel() {
-  const carousel = mount(PictureCarousel)
+  const carousel = mount(PictureCarousel, { global: { plugins: [createAppI18n()] } })
   return {
     carousel,
     activeButton: () => carousel.get('button[aria-current="true"]'),

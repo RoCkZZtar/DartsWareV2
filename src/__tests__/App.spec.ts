@@ -1,15 +1,18 @@
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { config, enableAutoUnmount, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App.vue'
+import { createAppI18n } from '../i18n'
 
 enableAutoUnmount(afterEach)
 
 beforeEach(() => {
+  config.global.plugins = [createAppI18n()]
   window.history.replaceState(null, '', '/')
 })
 
 afterEach(() => {
+  config.global.plugins = []
   vi.unstubAllGlobals()
 })
 

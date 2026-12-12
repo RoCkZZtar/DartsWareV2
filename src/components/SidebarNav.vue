@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import messages from './SidebarNav.i18n.json'
+
+const { t } = useI18n({ useScope: 'local', messages })
+
 defineProps<{
   sections: readonly { id: string; label: string }[]
   activeSectionId: string
@@ -9,7 +14,7 @@ defineEmits<{ navigate: [] }>()
 
 <template>
   <aside v-show="expanded" class="sidebar">
-    <nav id="sidebar-navigation" class="navigation" aria-label="Hauptnavigation">
+    <nav id="sidebar-navigation" class="navigation" :aria-label="t('navigation')">
       <ul>
         <li v-for="section in sections" :key="section.id">
           <a

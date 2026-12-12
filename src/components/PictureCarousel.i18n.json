@@ -1,0 +1,12 @@
+{
+  "de": {
+    "carousel": "Karussell",
+    "brand": "DartsRuit",
+    "title": "Unsere Bilder",
+    "imageAlt": "DartsRuit – Bild {number}",
+    "selectImage": "Bild auswählen",
+    "showImage": "Bild {number} anzeigen",
+    "status": "Bild {number} von {count}",
+    "empty": "Noch keine Bilder vorhanden."
+  }
+}
