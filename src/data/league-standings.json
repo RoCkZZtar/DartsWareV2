@@ -1,0 +1,20 @@
+[
+  {
+    "team": "ZumWohltäter 23",
+    "standings": [
+      { "name": "ZumWohltäter 23", "games": 3, "points": 6, "sets": { "won": 18, "lost": 6 }, "legs": { "won": 40, "lost": 18 } },
+      { "name": "DC Eichenhöhe", "games": 3, "points": 4, "sets": { "won": 14, "lost": 10 }, "legs": { "won": 33, "lost": 28 } },
+      { "name": "Triple Talblick", "games": 3, "points": 2, "sets": { "won": 10, "lost": 14 }, "legs": { "won": 27, "lost": 33 } },
+      { "name": "Dartfreunde Lindenau", "games": 3, "points": 0, "sets": { "won": 6, "lost": 18 }, "legs": { "won": 19, "lost": 40 } }
+    ]
+  },
+  {
+    "team": "DC Ruit",
+    "standings": [
+      { "name": "DC Silberpfeil", "games": 3, "points": 6, "sets": { "won": 16, "lost": 8 }, "legs": { "won": 37, "lost": 24 } },
+      { "name": "DC Ruit", "games": 3, "points": 4, "sets": { "won": 14, "lost": 10 }, "legs": { "won": 32, "lost": 26 } },
+      { "name": "Boardclub Höhenfeld", "games": 3, "points": 2, "sets": { "won": 10, "lost": 14 }, "legs": { "won": 27, "lost": 33 } },
+      { "name": "Dartfreunde Sonnenrain", "games": 3, "points": 0, "sets": { "won": 8, "lost": 16 }, "legs": { "won": 24, "lost": 37 } }
+    ]
+  }
+]
