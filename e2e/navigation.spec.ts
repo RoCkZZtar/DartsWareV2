@@ -135,6 +135,31 @@ test('schließt das per Tastatur geöffnete Menü mit Escape und gibt den Fokus 
 test.describe('Mobile Navigation', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
+  test('zeigt beide Ligatabellen nach Auswahl von Ergebnisse', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Sidebar aufklappen' }).tap()
+    await page.getByRole('link', { name: 'Ergebnisse', exact: true }).tap()
+    await expect(page).toHaveURL(/\/ergebnisse$/)
+
+    await expect(page.getByText('Beispieldaten', { exact: true })).toBeVisible()
+    const clubRows = [
+      { team: 'ZumWohltäter 23', scores: ['3', '6', '18:6', '40:18'] },
+      { team: 'DC Ruit', scores: ['3', '4', '14:10', '32:26'] },
+    ]
+
+    for (const { team, scores } of clubRows) {
+      const table = page.getByRole('table', { name: team, exact: true })
+      await expect(table).toBeVisible()
+      await expect(table.getByRole('columnheader')).toHaveText(['Name', 'Spiele', 'Punkte', 'Sets', 'Legs'])
+      const clubRow = table.getByRole('row').filter({
+        has: page.getByRole('rowheader', { name: team, exact: true }),
+      })
+      await expect(clubRow.getByRole('cell')).toHaveText(scores)
+    }
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  })
+
   test('schließt nach Tippen auf die Abdeckung oder einen Menülink', async ({ page }) => {
     await page.goto('/')
 
