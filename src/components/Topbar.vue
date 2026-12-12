@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import messages from './Topbar.i18n.json'
+import dartMark from '../../assets/dart-mark.svg'
 
 const { t } = useI18n({ useScope: 'local', messages })
 
@@ -27,7 +28,7 @@ defineEmits<{ toggle: [] }>()
       <span class="burger-icon" aria-hidden="true"><span></span><span></span><span></span></span>
     </button>
     <a class="brand-name" href="#uebersicht" :aria-label="t('home')">
-      <span class="flight-mark" aria-hidden="true"></span>
+      <img class="dart-mark" :src="dartMark" alt="" aria-hidden="true" />
       <span>{{ t('brandPrefix') }}<b>{{ t('brandSuffix') }}</b></span>
     </a>
     <div class="location">
@@ -87,11 +88,11 @@ defineEmits<{ toggle: [] }>()
 }
 
 .brand-name b { color: var(--accent); font-weight: inherit; }
-.flight-mark {
-  width: 25px;
-  height: 27px;
-  background: linear-gradient(140deg, #fff 10%, #a48bff 60%, #7773bd);
-  clip-path: polygon(0 26%, 100% 0, 76% 34%, 21% 60%, 76% 40%, 9% 100%, 22% 64%);
+.dart-mark {
+  display: block;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
 }
 
 .location {
@@ -117,7 +118,7 @@ defineEmits<{ toggle: [] }>()
 @media (max-width: 600px) {
   .topbar { gap: 12px; }
   .brand-name { font-size: 22px; gap: 6px; }
-  .flight-mark { width: 22px; height: 25px; }
+  .dart-mark { width: 32px; height: 32px; }
   .location { font-size: 12px; gap: 6px; }
 }
 </style>
