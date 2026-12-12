@@ -6,6 +6,7 @@ const { t } = useI18n({ useScope: 'local', messages })
 
 defineProps<{
   title: string
+  overview: boolean
   expanded: boolean
 }>()
 
@@ -25,8 +26,15 @@ defineEmits<{ toggle: [] }>()
     >
       <span class="burger-icon" aria-hidden="true"><span></span><span></span><span></span></span>
     </button>
-    <a class="brand-name" href="#uebersicht" :aria-label="t('home')">{{ t('brandPrefix') }}<span>{{ t('brandSuffix') }}</span></a>
-    <h1 v-if="title">{{ title }}</h1>
+    <a class="brand-name" href="#uebersicht" :aria-label="t('home')">
+      <span class="flight-mark" aria-hidden="true"></span>
+      <span>{{ t('brandPrefix') }}<b>{{ t('brandSuffix') }}</b></span>
+    </a>
+    <div class="location">
+      <span class="location-mark" aria-hidden="true"></span>
+      <span v-if="overview">{{ title }}</span>
+      <h1 v-else>{{ title }}</h1>
+    </div>
   </header>
 </template>
 
@@ -38,87 +46,78 @@ defineEmits<{ toggle: [] }>()
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  gap: 0;
+  gap: 18px;
   min-width: 0;
-  min-height: var(--topbar-height);
-  padding: 16px 15px;
+  padding-inline: clamp(14px, 4vw, 68px);
   border-bottom: 1px solid var(--line);
-  background: #fff;
+  background: #151714;
 }
 
 .menu-toggle {
   display: grid;
-  flex: 0 0 44px;
   width: 44px;
   height: 44px;
   place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
   background: transparent;
-  color: #214f37;
+  color: #e7e9e1;
   cursor: pointer;
 }
 
-.menu-toggle:hover {
-  background: #f0f5ef;
+.menu-toggle:hover, .menu-toggle[aria-expanded='true'] {
+  color: var(--accent);
+  border-color: #718b44;
 }
 
-.menu-toggle:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -3px;
-}
-
-.burger-icon {
-  display: grid;
-  gap: 4px;
-  width: 20px;
-}
-
-.burger-icon span {
-  height: 2px;
-  border-radius: 2px;
-  background: currentColor;
-}
+.burger-icon { display: grid; width: 16px; gap: 4px; }
+.burger-icon span { height: 1.5px; background: currentColor; }
+.burger-icon span:last-child { width: 70%; }
 
 .brand-name {
-  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   color: inherit;
-  font-size: 21px;
-  font-weight: 750;
-  letter-spacing: -0.055em;
+  font: italic 900 25px/1 var(--display);
+  letter-spacing: -.045em;
   text-decoration: none;
+  text-transform: uppercase;
 }
 
-.brand-name span {
-  color: var(--accent);
+.brand-name b { color: var(--accent); }
+.flight-mark {
+  width: 27px;
+  height: 31px;
+  background: var(--accent);
+  clip-path: polygon(0 26%, 100% 0, 76% 34%, 21% 60%, 76% 40%, 9% 100%, 22% 64%);
 }
 
-.brand-name:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
+.location {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font: 600 11px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .12em;
 }
 
-.topbar h1 {
-  margin: 0 0 0 28px;
-  font-size: clamp(20px, 2.5vw, 27px);
-  font-weight: 700;
-  letter-spacing: -0.045em;
-  overflow-wrap: anywhere;
+.location h1 { margin: 0; font: inherit; }
+.location-mark {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--accent);
+  transform: rotate(45deg);
 }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 @media (max-width: 600px) {
-  .topbar {
-    padding: 10px 8px;
-  }
-
-  .topbar h1 {
-    min-width: 0;
-    margin-left: 16px;
-    font-size: 16px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+  .topbar { gap: 12px; }
+  .brand-name { font-size: 22px; gap: 6px; }
+  .flight-mark { width: 22px; height: 25px; }
+  .location { font-size: 10px; gap: 6px; }
 }
 </style>

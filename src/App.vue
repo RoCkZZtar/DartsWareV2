@@ -48,7 +48,8 @@ onUnmounted(() => {
 <template>
   <div class="layout" :class="{ 'sidebar-expanded': sidebarExpanded }">
     <Topbar
-      :title="activeSection.id === 'uebersicht' ? '' : activeSection.label"
+      :title="activeSection.label"
+      :overview="activeSection.id === 'uebersicht'"
       :expanded="sidebarExpanded"
       @toggle="sidebarExpanded = !sidebarExpanded"
     />
@@ -74,13 +75,16 @@ onUnmounted(() => {
 
 <style>
 :root {
-  font-family: 'Segoe UI', system-ui, sans-serif;
-  color: #202820;
-  background: #fafbf9;
-  font-synthesis: none;
-  --accent: #286044;
-  --line: #e8ede7;
-  --topbar-height: 86px;
+  color-scheme: dark;
+  font-family: 'Barlow', 'Segoe UI', system-ui, sans-serif;
+  color: #f3f4ee;
+  background: #101210;
+  --accent: #c1fa40;
+  --line: #333732;
+  --muted: #b1b5ab;
+  --display: 'Barlow Condensed', 'Bahnschrift Condensed', Impact, 'Arial Narrow', sans-serif;
+  --mono: 'IBM Plex Mono', Consolas, monospace;
+  --topbar-height: 70px;
 }
 
 *, *::before, *::after {
@@ -108,6 +112,7 @@ body {
   grid-column: 2;
   grid-row: 2;
   min-width: 0;
+  background: radial-gradient(ellipse at 86% 0%, #20251b66, transparent 56%);
 }
 
 .sidebar-backdrop {
@@ -131,7 +136,7 @@ body {
     z-index: 10;
     padding: 0;
     border: 0;
-    background: rgb(20 30 23 / 28%);
+    background: rgb(0 0 0 / 65%);
   }
 }
 

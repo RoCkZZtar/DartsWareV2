@@ -41,7 +41,8 @@ defineEmits<{ navigate: [] }>()
   align-self: start;
   min-height: calc(100vh - var(--topbar-height));
   min-height: calc(100dvh - var(--topbar-height));
-  background: #fff;
+  background: #171a16;
+  border-right: 1px solid var(--line);
 }
 
 .icon-training {
@@ -90,7 +91,7 @@ defineEmits<{ navigate: [] }>()
   padding: 9px 14px;
   border: 1px solid transparent;
   border-radius: 10px;
-  color: #505b52;
+  color: var(--muted);
   font-size: 14px;
   font-weight: 600;
   line-height: 1.25;
@@ -99,9 +100,9 @@ defineEmits<{ navigate: [] }>()
 }
 
 .nav-link[aria-current='page'] {
-  border-color: #dceade;
-  background: #eaf3eb;
-  color: #214f37;
+  border-color: #4c5c37;
+  background: #262e1f;
+  color: var(--accent);
 }
 
 .nav-link[aria-current='page']::after {
@@ -110,20 +111,20 @@ defineEmits<{ navigate: [] }>()
   inset-inline-start: -1px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: #3a7953;
+  background: var(--accent);
   content: '';
 }
 
 @media (hover: hover) {
   .nav-link:hover {
-    border-color: #e0ebe0;
-    background: #f0f5ef;
-    color: #214f37;
+    border-color: #51584b;
+    background: #242821;
+    color: var(--accent);
   }
 
   .nav-link[aria-current='page']:hover {
-    border-color: #cfe2d2;
-    background: #e2efe4;
+    border-color: #617c3c;
+    background: #303b25;
   }
 }
 

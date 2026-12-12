@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import messages from './PictureCarousel.i18n.json'
 
-const { t } = useI18n({ useScope: 'local', messages })
+const { t, te } = useI18n({ useScope: 'local', messages })
 
 const imageFiles = import.meta.glob<string>('../../assets/main/*.{jpg,jpeg,png,webp,avif}', {
   eager: true,
@@ -12,19 +12,19 @@ const imageFiles = import.meta.glob<string>('../../assets/main/*.{jpg,jpeg,png,w
 })
 const images = Object.entries(imageFiles)
   .sort(([a], [b]) => a.localeCompare(b, 'de', { numeric: true }))
-  .map(([path, src], index) => ({ path, src, number: index + 1 }))
+  .map(([path, src], index) => ({
+    path, src, number: index + 1,
+    titleKey: 'titles.' + path.slice(path.lastIndexOf('/') + 1, path.lastIndexOf('.')),
+  }))
 const canSwipe = images.length > 1
-// Repeat two images at each end so the preview cards stay visible while the loop wraps.
-const firstPosition = canSwipe ? 2 : 0
-const slides = canSwipe ? [...images.slice(-2), ...images, ...images.slice(0, 2)] : images
+const firstPosition = canSwipe ? 1 : 0
+const slides = canSwipe ? [...images.slice(-1), ...images, images[0]!] : images
 const position = ref(firstPosition)
 const activeIndex = computed(() => canSwipe
   ? (position.value - firstPosition + images.length) % images.length
   : 0,
 )
-const slideStep = 0.48
 const dragOffset = ref(0)
-const dragProgress = ref(0)
 const isDragging = ref(false)
 const skipTransition = ref(false)
 let gesture: { pointerId: number; startX: number; stepWidth: number } | undefined
@@ -67,7 +67,7 @@ function onPointerDown(event: PointerEvent) {
   gesture = {
     pointerId: event.pointerId,
     startX: event.clientX,
-    stepWidth: frame.clientWidth * slideStep,
+    stepWidth: frame.clientWidth,
   }
   isDragging.value = true
 }
@@ -76,7 +76,6 @@ function onPointerMove(event: PointerEvent) {
   if (gesture?.pointerId !== event.pointerId) return
   const distance = event.clientX - gesture.startX
   dragOffset.value = Math.max(-gesture.stepWidth, Math.min(distance, gesture.stepWidth))
-  dragProgress.value = dragOffset.value / gesture.stepWidth
 }
 
 function endDrag(event: PointerEvent) {
@@ -87,18 +86,13 @@ function endDrag(event: PointerEvent) {
   isDragging.value = false
   skipTransition.value = false
   dragOffset.value = 0
-  dragProgress.value = 0
   if (event.type === 'pointerup' && Math.abs(distance) >= threshold) {
     move(distance < 0 ? 1 : -1)
   }
 }
 
-function cardStyle(index: number) {
-  const distance = Math.min(1, Math.abs(index - position.value + dragProgress.value))
-  return {
-    '--depth': distance,
-    zIndex: distance < 0.5 || (index === position.value && distance === 0.5) ? 2 : 1,
-  }
+function imageTitle(image: typeof images[number]) {
+  return te(image.titleKey) ? t(image.titleKey) : t('imageAlt', { number: image.number })
 }
 </script>
 
@@ -110,8 +104,11 @@ function cardStyle(index: number) {
     @keydown="onKeydown"
   >
     <header class="gallery-heading">
-      <p class="eyebrow">{{ t('brand') }}</p>
-      <h1 id="gallery-title">{{ t('title') }}</h1>
+      <div>
+        <p class="eyebrow">{{ t('archive') }}</p>
+        <h1 id="gallery-title">{{ t('title') }}</h1>
+      </div>
+      <span v-if="images.length" class="image-count">{{ t('count', images.length) }}</span>
     </header>
 
     <template v-if="images.length">
@@ -128,8 +125,7 @@ function cardStyle(index: number) {
           class="slide-track"
           :class="{ 'skip-transition': skipTransition }"
           :style="{
-            '--slide-step': `${slideStep * 100}%`,
-            transform: `translateX(calc(${-position * slideStep * 100}% + ${dragOffset}px))`,
+            transform: `translateX(calc(${-position * 100}% + ${dragOffset}px))`,
           }"
           @transitionend.self="resetLoopPosition"
         >
@@ -137,11 +133,13 @@ function cardStyle(index: number) {
             v-for="(image, index) in slides"
             :key="index"
             class="slide"
-            :style="cardStyle(index)"
             :aria-hidden="index !== position"
           >
-            <div class="picture-card">
-              <img :src="image.src" :alt="t('imageAlt', { number: image.number })" draggable="false" />
+            <img class="main-image" :class="{ 'board-image': image.titleKey === 'titles.am-board' }"
+              :src="image.src" :alt="t('imageAlt', { number: image.number })" draggable="false" />
+            <div class="caption">
+              <span class="frame-number">{{ String(image.number).padStart(2, '0') }} / {{ String(images.length).padStart(2, '0') }}</span>
+              <strong>{{ imageTitle(image) }}</strong>
             </div>
           </div>
         </div>
@@ -152,11 +150,14 @@ function cardStyle(index: number) {
           v-for="(image, index) in images"
           :key="image.path"
           type="button"
-          class="dot-button"
+          class="thumbnail"
           :aria-label="t('showImage', { number: index + 1 })"
           :aria-current="index === activeIndex ? 'true' : undefined"
           @click="selectImage(index)"
-        ><span></span></button>
+        >
+          <span class="thumbnail-image"><img :src="image.src" alt="" draggable="false" /></span>
+          <span class="thumbnail-label">{{ imageTitle(image) }}</span>
+        </button>
       </nav>
       <p class="sr-only" role="status" aria-atomic="true">{{ t('status', { number: activeIndex + 1, count: images.length }) }}</p>
     </template>
@@ -166,158 +167,180 @@ function cardStyle(index: number) {
 
 <style scoped>
 .gallery {
-  width: min(100%, 1120px);
+  width: min(100%, 1380px);
   margin: 0 auto;
-  padding: clamp(20px, 4vw, 48px);
+  padding: clamp(30px, 3.8vw, 58px) clamp(20px, 5.4vw, 78px) 48px;
 }
 
 .gallery-heading {
-  margin-bottom: 22px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: clamp(20px, 2vw, 30px);
 }
 
-.eyebrow {
-  margin: 0 0 6px;
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+.eyebrow, .image-count, .frame-number {
+  font: 600 11px/1.3 var(--mono);
   text-transform: uppercase;
+  letter-spacing: .14em;
+}
+
+.eyebrow, .frame-number {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0;
+  color: var(--accent);
+}
+
+.eyebrow::before {
+  content: '';
+  width: 23px;
+  height: 9px;
+  transform: skewX(-30deg);
+  background: repeating-linear-gradient(90deg, var(--accent) 0 4px, transparent 4px 8px);
 }
 
 h1 {
-  margin: 0;
-  font-size: clamp(26px, 4vw, 38px);
-  font-weight: 700;
-  letter-spacing: -0.045em;
+  margin: 10px 0 0;
+  font: italic 900 clamp(43px, 5.3vw, 78px)/.98 var(--display);
+  text-transform: uppercase;
+  letter-spacing: -.045em;
+}
+
+h1::after {
+  content: '';
+  display: inline-block;
+  width: .12em;
+  height: .12em;
+  margin-left: .06em;
+  transform: skewX(-12deg);
+  background: var(--accent);
+}
+
+.image-count {
+  color: var(--muted);
+  padding: 6px 0 5px 12px;
+  border-left: 2px solid #53633c;
+  white-space: nowrap;
 }
 
 .picture-frame {
-  --card-width: 76%;
-  --card-radius: 18px;
-  overflow: clip;
-  padding-block: 8px 18px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid #464a40;
+  border-radius: 9px;
+  background: #191c18;
 }
 
-.picture-frame.can-swipe {
-  cursor: grab;
-  touch-action: pan-y pinch-zoom;
-  user-select: none;
-}
-
-.picture-frame.is-dragging {
-  cursor: grabbing;
-}
+.picture-frame.can-swipe { cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; }
+.picture-frame.is-dragging { cursor: grabbing; }
 
 .slide-track {
-  position: relative;
   display: flex;
   width: 100%;
-  aspect-ratio: 16 / 10;
-  max-height: 65vh;
-  transition: transform 280ms cubic-bezier(0.22, 0.65, 0.36, 1);
+  aspect-ratio: 2.85;
+  max-height: 51vh;
+  transition: transform 320ms cubic-bezier(.22,.7,.25,1);
 }
 
-.can-swipe .slide-track {
-  left: calc((100% - var(--card-width)) / 2);
-  aspect-ratio: 2 / 1;
+.is-dragging .slide-track, .skip-transition { transition: none; }
+.slide { flex: 0 0 100%; position: relative; min-width: 0; overflow: hidden; }
+
+.main-image { display: block; width: 100%; height: 100%; object-fit: contain; }
+.board-image { object-fit: cover; object-position: 64% center; }
+.caption {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  align-content: end;
+  gap: 6px;
+  min-height: 48%;
+  padding: clamp(20px, 2.7vw, 40px);
+  background: linear-gradient(transparent, rgb(8 10 7 / 85%));
+  pointer-events: none;
 }
 
-.is-dragging .slide-track,
-.is-dragging .picture-card,
-.skip-transition,
-.skip-transition .picture-card {
-  transition: none;
-}
-
-.slide {
-  position: relative;
-  flex: 0 0 100%;
-  min-width: 0;
-}
-
-.can-swipe .slide {
-  flex-basis: var(--card-width);
-  margin-right: calc(var(--slide-step) - var(--card-width));
-}
-
-.picture-card {
-  height: 100%;
-  overflow: hidden;
-  border-radius: var(--card-radius);
-  background: #17241d;
-  box-shadow: 0 6px 16px rgb(23 36 29 / 24%);
-  filter: brightness(calc(1 - var(--depth) * 0.2));
-  transform: scale(calc(1 - var(--depth) * 0.15));
-  transition: transform 280ms cubic-bezier(0.22, 0.65, 0.36, 1), filter 280ms ease;
-}
-
-.slide img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-button:focus-visible {
-  outline: 3px solid #6dab7e;
-  outline-offset: 3px;
+.frame-number { font-size: 11px; }
+.frame-number::before { content: ''; width: 22px; height: 2px; background: currentColor; }
+.caption strong {
+  font: italic 800 clamp(28px, 3vw, 45px)/1 var(--display);
+  text-transform: uppercase;
+  letter-spacing: -.025em;
 }
 
 .pagination {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 2px;
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  gap: clamp(8px, 1.15vw, 16px);
 }
 
-.dot-button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+.thumbnail {
+  min-width: 0;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  color: var(--muted);
   background: transparent;
+  text-align: left;
   cursor: pointer;
 }
 
-.dot-button span {
-  width: 8px;
-  height: 8px;
-  border-radius: 8px;
-  background: #b6c4b8;
-  transition: width 180ms ease, background-color 180ms ease;
+.thumbnail-image {
+  display: block;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #191c18;
 }
 
-.dot-button[aria-current] span { width: 24px; background: var(--accent); }
-.dot-button:hover span { background: var(--accent); }
+.thumbnail img {
+  display: block;
+  width: 100%;
+  height: clamp(55px, 6vw, 88px);
+  border-radius: 2px;
+  object-fit: cover;
+  opacity: .73;
+  transition: opacity 160ms ease;
+}
+
+.thumbnail-label {
+  display: block;
+  padding: 7px 2px 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.thumbnail:hover img, .thumbnail[aria-current] img { opacity: 1; }
+.thumbnail[aria-current] .thumbnail-image { border-color: var(--accent); }
+.thumbnail[aria-current] { color: var(--accent); }
+.thumbnail:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
 .sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
-  padding: 0;
-  margin: -1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
 }
 
-.empty-state { color: #647064; }
+.empty-state { color: var(--muted); }
 
 @media (max-width: 600px) {
-  .gallery { padding: 24px 16px; }
-  .gallery-heading { margin-bottom: 16px; }
-  .picture-frame {
-    --card-width: 78%;
-    --card-radius: 12px;
-  }
-  .slide-track { aspect-ratio: 4 / 3; }
-  .can-swipe .slide-track { aspect-ratio: 5 / 3; }
+  .gallery { padding: 30px 16px; }
+  .gallery-heading { flex-wrap: wrap; }
+  .image-count { font-size: 10px; }
+  .slide-track { aspect-ratio: 1.3; max-height: none; }
+  .pagination { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 13px; }
+  .thumbnail img { height: clamp(50px, 12vw, 68px); }
+  .thumbnail-label { font-size: 11px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .slide-track, .picture-card { transition-duration: 1ms; }
-  .dot-button span { transition: none; }
+  .slide-track { transition-duration: 1ms; }
+  .thumbnail img { transition: none; }
 }
 </style>

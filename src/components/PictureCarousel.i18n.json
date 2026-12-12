@@ -1,7 +1,16 @@
 {
   "de": {
     "carousel": "Karussell",
-    "brand": "DartsRuit",
+    "archive": "Fotoarchiv",
+    "count": "{count} Motiv | {count} Motive",
+    "titles": {
+      "am-board": "Am Board",
+      "bild1": "Marktanalyse",
+      "bild2": "Fjordblick",
+      "bild3": "Börsenparkett",
+      "bild4": "Junge Füchse",
+      "bild5": "Gänseblümchen"
+    },
     "title": "Unsere Bilder",
     "imageAlt": "DartsRuit – Bild {number}",
     "selectImage": "Bild auswählen",
