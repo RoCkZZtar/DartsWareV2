@@ -2,9 +2,10 @@
   "de": {
     "sections": {
       "uebersicht": "Übersicht",
-      "spielen": "Spielen",
-      "training": "Training",
-      "statistiken": "Statistiken"
+      "teams": "Teams",
+      "zumwohltaeter23": "ZumWohltäter 23",
+      "dcRuit": "DC Ruit",
+      "ergebnisse": "Ergebnisse"
     },
     "closeMenu": "Menü schließen"
   }
