@@ -1,11 +1,30 @@
 import { expect, test } from '@playwright/test'
 
+test('klappt das Teams-Untermenue per Tastatur auf und zu', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Sidebar aufklappen' }).click()
+  const teams = page.getByRole('button', { name: 'Teams', exact: true })
+  const firstTeam = page.getByRole('link', { name: 'ZumWohltäter 23' })
+  const secondTeam = page.getByRole('link', { name: 'DC Ruit' })
+  await expect(firstTeam).toBeHidden()
+  await teams.focus()
+  await page.keyboard.press('Enter')
+  await expect(teams).toHaveAttribute('aria-expanded', 'true')
+  await expect(firstTeam).toBeVisible()
+  await expect(secondTeam).toBeVisible()
+  await expect(page).toHaveURL(/\/$/)
+  await page.keyboard.press('Space')
+  await expect(teams).toHaveAttribute('aria-expanded', 'false')
+  await expect(firstTeam).toBeHidden()
+  await expect(secondTeam).toBeHidden()
+})
+
 test('wechselt am Desktop zwischen allen Bereichen und über das Logo zurück', async ({ page }) => {
   await page.goto('/')
 
   const toggle = page.getByRole('button', { name: /^Sidebar/ })
   const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' })
-  const gallery = page.getByRole('region', { name: 'Unsere Bilder' })
+  const gallery = page.getByRole('region', { name: 'Zum Wohl' })
 
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   await expect(navigation).toBeHidden()
@@ -14,10 +33,12 @@ test('wechselt am Desktop zwischen allen Bereichen und über das Logo zurück', 
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   await expect(navigation.getByRole('link', { name: 'Übersicht' })).toHaveAttribute('aria-current', 'page')
 
+  await navigation.getByRole('button', { name: 'Teams', exact: true }).click()
+
   const sections = [
-    { name: 'Spielen', url: /#spielen$/ },
-    { name: 'Training', url: /#training$/ },
-    { name: 'Statistiken', url: /#statistiken$/ },
+    { name: 'ZumWohltäter 23', url: /#zumwohltaeter-23$/ },
+    { name: 'DC Ruit', url: /#dc-ruit$/ },
+    { name: 'Ergebnisse', url: /\/ergebnisse$/ },
   ]
 
   for (const { name, url } of sections) {
@@ -26,45 +47,69 @@ test('wechselt am Desktop zwischen allen Bereichen und über das Logo zurück', 
     await expect(page).toHaveURL(url)
     await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
     await expect(page.getByRole('main', { name })).toBeVisible()
+    if (name === 'Ergebnisse') await toggle.click()
     await expect(link).toHaveAttribute('aria-current', 'page')
     await expect(navigation.locator('[aria-current="page"]')).toHaveCount(1)
     await expect(gallery).toBeHidden()
   }
 
   await page.getByRole('link', { name: 'DartsRuit – Übersicht' }).click()
-  await expect(page).toHaveURL(/#uebersicht$/)
+  await expect(page).toHaveURL(/\/$/)
+  await toggle.click()
   await expect(navigation.getByRole('link', { name: 'Übersicht' })).toHaveAttribute('aria-current', 'page')
   await expect(gallery).toBeVisible()
 })
 
 test('öffnet einen Direktlink und folgt der Browser-Historie', async ({ page }) => {
-  await page.goto('/#training')
-  await expect(page.getByRole('main', { name: 'Training' })).toBeVisible()
+  await page.goto('/#dc-ruit')
+  await expect(page.getByRole('main', { name: 'DC Ruit' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Sidebar aufklappen' }).click()
   const navigation = page.getByRole('navigation', { name: 'Hauptnavigation' })
-  const training = navigation.getByRole('link', { name: 'Training' })
-  const statistics = navigation.getByRole('link', { name: 'Statistiken' })
-  await expect(training).toHaveAttribute('aria-current', 'page')
-  await statistics.click()
-  await expect(page).toHaveURL(/#statistiken$/)
+  const teams = navigation.getByRole('link', { name: 'DC Ruit' })
+  const results = navigation.getByRole('link', { name: 'Ergebnisse' })
+  await expect(teams).toHaveAttribute('aria-current', 'page')
+  await results.click()
+  await expect(page).toHaveURL(/\/ergebnisse$/)
 
   await page.goBack()
-  await expect(page).toHaveURL(/#training$/)
-  await expect(page.getByRole('main', { name: 'Training' })).toBeVisible()
-  await expect(training).toHaveAttribute('aria-current', 'page')
+  await expect(page).toHaveURL(/#dc-ruit$/)
+  await expect(page.getByRole('main', { name: 'DC Ruit' })).toBeVisible()
+  if (await navigation.isHidden()) await page.getByRole('button', { name: 'Sidebar aufklappen' }).click()
+  await expect(teams).toHaveAttribute('aria-current', 'page')
 
   await page.goForward()
-  await expect(page).toHaveURL(/#statistiken$/)
-  await expect(page.getByRole('main', { name: 'Statistiken' })).toBeVisible()
-  await expect(statistics).toHaveAttribute('aria-current', 'page')
+  await expect(page).toHaveURL(/\/ergebnisse$/)
+  await expect(page.getByRole('main', { name: 'Ergebnisse' })).toBeVisible()
+  if (await navigation.isHidden()) await page.getByRole('button', { name: 'Sidebar aufklappen' }).click()
+  await expect(results).toHaveAttribute('aria-current', 'page')
+})
+
+test('laedt /ergebnisse direkt und nach Neuladen und navigiert zur Startseite zurueck', async ({ page }) => {
+  await page.goto('/ergebnisse')
+  await expect(page.getByRole('main', { name: 'Ergebnisse' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Ergebnisse', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'DartsRuit – Übersicht' }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole('region', { name: 'Zum Wohl' })).toBeVisible()
+})
+
+test('Uebersicht fuehrt von Ergebnisse zur Hauptseite mit Bildern', async ({ page }) => {
+  await page.goto('/ergebnisse')
+  await page.getByRole('button', { name: 'Sidebar aufklappen' }).click()
+  const overview = page.getByRole('link', { name: 'Übersicht', exact: true })
+  await expect(overview).toHaveAttribute('href', '/')
+  await overview.click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole('region', { name: 'Zum Wohl' })).toBeVisible()
 })
 
 test('zeigt bei einem unbekannten URL-Abschnitt die Übersicht', async ({ page }) => {
   await page.goto('/#unbekannt')
 
   await expect(page.getByRole('main', { name: 'Übersicht' })
-    .getByRole('heading', { name: 'Unsere Bilder' })).toBeVisible()
+    .getByRole('heading', { name: 'Zum Wohl' })).toBeVisible()
 })
 
 test('schließt das per Tastatur geöffnete Menü mit Escape und gibt den Fokus zurück', async ({ page }) => {
@@ -109,9 +154,11 @@ test.describe('Mobile Navigation', () => {
     await expect(toggle).toBeFocused()
 
     await toggle.tap()
-    await navigation.getByRole('link', { name: 'Spielen' }).tap()
-    await expect(page).toHaveURL(/#spielen$/)
-    await expect(page.getByRole('main', { name: 'Spielen' })).toBeVisible()
+    await navigation.getByRole('button', { name: 'Teams', exact: true }).tap()
+    await expect(navigation).toBeVisible()
+    await navigation.getByRole('link', { name: 'DC Ruit' }).tap()
+    await expect(page).toHaveURL(/#dc-ruit$/)
+    await expect(page.getByRole('main', { name: 'DC Ruit' })).toBeVisible()
     await expect(navigation).toBeHidden()
     await expect(backdrop).toBeHidden()
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')

@@ -8,18 +8,28 @@ import PictureCarousel from './components/PictureCarousel.vue'
 
 const { t } = useI18n({ useScope: 'local', messages })
 const sections = computed(() => [
-  { id: 'uebersicht', label: t('sections.uebersicht') },
-  { id: 'spielen', label: t('sections.spielen') },
-  { id: 'training', label: t('sections.training') },
-  { id: 'statistiken', label: t('sections.statistiken') },
+  { id: 'uebersicht', label: t('sections.uebersicht'), href: '/', children: [] },
+  { id: 'teams', label: t('sections.teams'), children: [
+    { id: 'zumwohltaeter-23', label: t('sections.zumwohltaeter23') },
+    { id: 'dc-ruit', label: t('sections.dcRuit') },
+  ] },
+  { id: 'ergebnisse', label: t('sections.ergebnisse'), href: '/ergebnisse', children: [] },
 ] as const)
 
-const fragment = ref(window.location.hash.slice(1))
-const activeSection = computed(() => sections.value.find(({ id }) => id === fragment.value) ?? sections.value[0])
+function currentSectionId() {
+  return window.location.pathname.replace(/\/$/, '') === '/ergebnisse'
+    ? 'ergebnisse'
+    : window.location.hash.slice(1)
+}
+
+const fragment = ref(currentSectionId())
+const activeSection = computed(() => sections.value
+  .flatMap(section => [section, ...section.children])
+  .find(({ id }) => id === fragment.value) ?? sections.value[0])
 const sidebarExpanded = ref(false)
 
 function syncFragment() {
-  fragment.value = window.location.hash.slice(1)
+  fragment.value = currentSectionId()
 }
 
 function closeSidebar() {
@@ -46,7 +56,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="layout" :class="{ 'sidebar-expanded': sidebarExpanded }">
+  <div class="layout">
     <Topbar
       :title="activeSection.label"
       :overview="activeSection.id === 'uebersicht'"
@@ -102,11 +112,6 @@ body {
   grid-template-rows: var(--topbar-height) 1fr;
   min-height: 100vh;
   min-height: 100dvh;
-  transition: grid-template-columns 160ms ease;
-}
-
-.layout.sidebar-expanded {
-  grid-template-columns: 252px minmax(0, 1fr);
 }
 
 .workspace {
@@ -125,11 +130,6 @@ body {
     --topbar-height: 64px;
   }
 
-  .layout,
-  .layout.sidebar-expanded {
-    grid-template-columns: 0 minmax(0, 1fr);
-  }
-
   .sidebar-backdrop {
     display: block;
     position: fixed;
@@ -141,9 +141,4 @@ body {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .layout {
-    transition: none;
-  }
-}
 </style>

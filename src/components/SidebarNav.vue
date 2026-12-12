@@ -1,15 +1,22 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import messages from './SidebarNav.i18n.json'
 
 const { t } = useI18n({ useScope: 'local', messages })
 
-defineProps<{
-  sections: readonly { id: string; label: string }[]
+const props = defineProps<{
+  sections: readonly { id: string; label: string; href?: string; children?: readonly { id: string; label: string }[] }[]
   activeSectionId: string
   expanded: boolean
 }>()
 defineEmits<{ navigate: [] }>()
+
+const openSectionId = ref('')
+watch(() => props.activeSectionId, (id) => {
+  const parent = props.sections.find(section => section.children?.some(child => child.id === id))
+  if (parent) openSectionId.value = parent.id
+}, { immediate: true })
 </script>
 
 <template>
@@ -17,15 +24,43 @@ defineEmits<{ navigate: [] }>()
     <nav id="sidebar-navigation" class="navigation" :aria-label="t('navigation')">
       <ul>
         <li v-for="section in sections" :key="section.id">
+          <button
+            v-if="section.children?.length"
+            class="nav-link submenu-toggle"
+            type="button"
+            :aria-expanded="openSectionId === section.id"
+            :aria-controls="`submenu-${section.id}`"
+            @click="openSectionId = openSectionId === section.id ? '' : section.id"
+          >
+            <span class="nav-icon" :class="`icon-${section.id}`" aria-hidden="true"></span>
+            <span class="nav-label">{{ section.label }}</span>
+            <span class="chevron" aria-hidden="true"></span>
+          </button>
           <a
+            v-else
             class="nav-link"
-            :href="`#${section.id}`"
+            :href="section.href ?? `/#${section.id}`"
             :aria-current="section.id === activeSectionId ? 'page' : undefined"
             @click="$emit('navigate')"
           >
             <span class="nav-icon" :class="`icon-${section.id}`" aria-hidden="true"></span>
             <span class="nav-label">{{ section.label }}</span>
           </a>
+          <ul
+            v-if="section.children?.length"
+            v-show="openSectionId === section.id"
+            :id="`submenu-${section.id}`"
+            class="submenu"
+          >
+            <li v-for="child in section.children" :key="child.id">
+              <a
+                class="nav-link"
+                :href="`/#${child.id}`"
+                :aria-current="child.id === activeSectionId ? 'page' : undefined"
+                @click="$emit('navigate')"
+              >{{ child.label }}</a>
+            </li>
+          </ul>
         </li>
       </ul>
     </nav>
@@ -34,40 +69,13 @@ defineEmits<{ navigate: [] }>()
 
 <style scoped>
 .sidebar {
-  position: sticky;
-  top: var(--topbar-height);
-  grid-column: 1;
-  grid-row: 2;
-  align-self: start;
-  min-height: calc(100vh - var(--topbar-height));
-  min-height: calc(100dvh - var(--topbar-height));
+  position: fixed;
+  inset: var(--topbar-height) auto 0 0;
+  z-index: 20;
+  width: 252px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--background);
-  border-right: 1px solid var(--line);
-}
-
-.icon-training {
-  display: grid;
-  place-items: center;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-}
-
-.icon-training::before {
-  content: '';
-  grid-area: 1 / 1;
-  width: 62%;
-  height: 62%;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-}
-
-.icon-training::after {
-  content: '';
-  grid-area: 1 / 1;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 .navigation {
@@ -102,6 +110,32 @@ defineEmits<{ navigate: [] }>()
   border-color: #534663;
   background: #282235;
   color: var(--accent);
+}
+
+.submenu-toggle {
+  width: 100%;
+  background: transparent;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.chevron {
+  width: 7px;
+  height: 7px;
+  margin-inline-start: auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.submenu-toggle[aria-expanded='true'] .chevron {
+  transform: rotate(225deg);
+}
+
+.navigation .submenu {
+  padding-inline-start: 31px;
+  margin-top: 5px;
 }
 
 .nav-link[aria-current='page']::after {
@@ -144,21 +178,29 @@ defineEmits<{ navigate: [] }>()
     linear-gradient(currentColor, currentColor) 0 50% / 100% 1.5px no-repeat;
 }
 
-.icon-spielen {
-  display: grid;
-  place-items: center;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
+.icon-teams {
+  position: relative;
+  background:
+    radial-gradient(circle at 5px 5px, currentColor 3px, transparent 3.5px),
+    radial-gradient(circle at 13px 5px, currentColor 3px, transparent 3.5px);
 }
 
-.icon-spielen::before {
-  margin-inline-start: 2px;
-  border-block: 4px solid transparent;
-  border-inline-start: 6px solid currentColor;
+.icon-teams::before,
+.icon-teams::after {
+  position: absolute;
+  bottom: 1px;
+  width: 8px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 5px 5px 0 0;
   content: '';
 }
 
-.icon-statistiken {
+.icon-teams::after {
+  right: 0;
+}
+
+.icon-ergebnisse {
   border-bottom: 1.5px solid currentColor;
   background:
     linear-gradient(currentColor, currentColor) 2px calc(100% - 2px) / 2px 6px no-repeat,
@@ -168,13 +210,7 @@ defineEmits<{ navigate: [] }>()
 
 @media (max-width: 600px) {
   .sidebar {
-    position: fixed;
-    inset: var(--topbar-height) auto 0 0;
-    z-index: 20;
     width: min(280px, 85vw);
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
   }
 }
 

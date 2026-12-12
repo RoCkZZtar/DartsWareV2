@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('lädt das erste Bild und zeigt nach einem Klick das gewählte Bild', async ({ page }) => {
-  const gallery = page.getByRole('region', { name: 'Unsere Bilder' })
+  const gallery = page.getByRole('region', { name: 'Zum Wohl' })
   const pagination = gallery.getByRole('navigation', { name: 'Bild auswählen' })
   const imageCount = await pagination.getByRole('button').count()
 
@@ -29,7 +29,7 @@ test('lädt das erste Bild und zeigt nach einem Klick das gewählte Bild', async
 })
 
 test('wechselt mit Pfeiltasten über beide Enden und springt mit Pos1 und Ende', async ({ page }) => {
-  const gallery = page.getByRole('region', { name: 'Unsere Bilder' })
+  const gallery = page.getByRole('region', { name: 'Zum Wohl' })
   const pagination = gallery.getByRole('navigation', { name: 'Bild auswählen' })
   const imageCount = await pagination.getByRole('button').count()
   const firstButton = pagination.getByRole('button', { name: 'Bild 1 anzeigen' })
@@ -46,7 +46,7 @@ test('wechselt mit Pfeiltasten über beide Enden und springt mit Pos1 und Ende',
 })
 
 test('bleibt bei kurzem Ziehen stehen und wechselt bei deutlichem Ziehen mit der Maus', async ({ page }) => {
-  const gallery = page.getByRole('region', { name: 'Unsere Bilder' })
+  const gallery = page.getByRole('region', { name: 'Zum Wohl' })
   const imageCount = await gallery.getByRole('button', { name: /^Bild \d+ anzeigen$/ }).count()
   const firstImage = gallery.getByRole('img', { name: 'DartsRuit – Bild 1' })
   await expectActiveImage(gallery, 1, imageCount)
@@ -74,7 +74,7 @@ test.describe('Mobiles Bilderkarussell', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
   test('wechselt das Bild mit einer horizontalen Touch-Geste', async ({ page }) => {
-    const gallery = page.getByRole('region', { name: 'Unsere Bilder' })
+    const gallery = page.getByRole('region', { name: 'Zum Wohl' })
     const imageCount = await gallery.getByRole('button', { name: /^Bild \d+ anzeigen$/ }).count()
     const firstImage = gallery.getByRole('img', { name: 'DartsRuit – Bild 1' })
     await expectActiveImage(gallery, 1, imageCount)

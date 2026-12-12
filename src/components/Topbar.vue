@@ -27,7 +27,7 @@ defineEmits<{ toggle: [] }>()
     >
       <span class="burger-icon" aria-hidden="true"><span></span><span></span><span></span></span>
     </button>
-    <a class="brand-name" href="#uebersicht" :aria-label="t('home')">
+    <a class="brand-name" href="/" :aria-label="t('home')">
       <img class="dart-mark" :src="dartMark" alt="" aria-hidden="true" />
       <span>{{ t('brandPrefix') }}<b>{{ t('brandSuffix') }}</b></span>
     </a>

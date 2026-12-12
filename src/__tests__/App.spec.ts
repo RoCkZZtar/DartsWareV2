@@ -17,27 +17,72 @@ afterEach(() => {
 })
 
 describe('App-Navigation', () => {
+  it('oeffnet die Ergebnisse direkt unter /ergebnisse', () => {
+    window.history.replaceState(null, '', '/ergebnisse')
+    const app = mount(App)
+
+    expect(app.get('header h1').text()).toBe('Ergebnisse')
+    expect(app.get('main').attributes('aria-label')).toBe('Ergebnisse')
+    expect(app.find('main h1').exists()).toBe(false)
+    expect(app.get('nav a[aria-current="page"]').attributes('href')).toBe('/ergebnisse')
+    expect(app.get('.brand-name').attributes('href')).toBe('/')
+    expect(app.get('nav a[href="/"]').text()).toBe('Übersicht')
+  })
+
+  it('klappt Teams auf und zu, ohne die Seite zu wechseln oder die Sidebar zu schliessen', async () => {
+    const app = mount(App, { attachTo: document.body })
+    await app.get('#sidebar-toggle').trigger('click')
+    const teams = app.get('button[aria-controls="submenu-teams"]')
+    const submenu = app.get('#submenu-teams')
+
+    expect(teams.attributes('aria-expanded')).toBe('false')
+    expect(submenu.isVisible()).toBe(false)
+    await teams.trigger('click')
+    expect(teams.attributes('aria-expanded')).toBe('true')
+    expect(submenu.isVisible()).toBe(true)
+    expect(submenu.findAll('a').map(link => link.text())).toEqual(['ZumWohltäter 23', 'DC Ruit'])
+    expect(app.get('#sidebar-toggle').attributes('aria-expanded')).toBe('true')
+    expect(app.get('main h1').text()).toBe('Zum Wohl')
+
+    await teams.trigger('click')
+    expect(submenu.isVisible()).toBe(false)
+  })
+
+  it.each([
+    { id: 'zumwohltaeter-23', label: 'ZumWohltäter 23' },
+    { id: 'dc-ruit', label: 'DC Ruit' },
+  ])('oeffnet das Team $label aus einem Direktlink', async ({ id, label }) => {
+    window.history.replaceState(null, '', `#${id}`)
+    const app = mount(App)
+    await app.get('#sidebar-toggle').trigger('click')
+
+    expect(app.get('header h1').text()).toBe(label)
+    expect(app.get('button[aria-controls="submenu-teams"]').attributes('aria-expanded')).toBe('true')
+    expect(app.get('nav a[aria-current="page"]').attributes('href')).toBe(`/#${id}`)
+    expect(app.get(`nav a[href="/#${id}"]`).isVisible()).toBe(true)
+  })
+
   it('öffnet bei einem unbekannten URL-Abschnitt die Übersicht mit dem Karussell', () => {
     window.history.replaceState(null, '', '#unbekannt')
     const app = mount(App)
 
     expect(app.get('main').attributes('aria-label')).toBe('Übersicht')
-    expect(app.get('main h1').text()).toBe('Unsere Bilder')
+    expect(app.get('main h1').text()).toBe('Zum Wohl')
   })
 
   it('öffnet den Abschnitt aus der URL und reagiert auf einen Hashwechsel', async () => {
-    window.history.replaceState(null, '', '#training')
+    window.history.replaceState(null, '', '#dc-ruit')
     const app = mount(App)
 
-    expect(app.get('header h1').text()).toBe('Training')
+    expect(app.get('header h1').text()).toBe('DC Ruit')
     expect(app.find('main h1').exists()).toBe(false)
 
-    window.history.replaceState(null, '', '#statistiken')
+    window.history.replaceState(null, '', '#ergebnisse')
     window.dispatchEvent(new HashChangeEvent('hashchange'))
     await nextTick()
 
-    expect(app.get('main').attributes('aria-label')).toBe('Statistiken')
-    expect(app.get('nav a[aria-current="page"]').attributes('href')).toBe('#statistiken')
+    expect(app.get('main').attributes('aria-label')).toBe('Ergebnisse')
+    expect(app.get('nav a[aria-current="page"]').attributes('href')).toBe('/ergebnisse')
   })
 
   it('schließt das Menü mit Escape und setzt den Fokus zurück', async () => {
@@ -45,7 +90,7 @@ describe('App-Navigation', () => {
     const toggle = app.get('#sidebar-toggle')
     await toggle.trigger('click')
 
-    const link = app.get<HTMLAnchorElement>('nav a[href="#spielen"]')
+    const link = app.get<HTMLAnchorElement>('nav a[href="/ergebnisse"]')
     expect(link.isVisible()).toBe(true)
     link.element.focus()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
@@ -69,7 +114,7 @@ describe('App-Navigation', () => {
     const toggle = app.get('#sidebar-toggle')
     await toggle.trigger('click')
 
-    const link = app.get('nav a[href="#spielen"]')
+    const link = app.get('nav a[href="/ergebnisse"]')
     // URL-Wechsel werden separat geprüft. Hier geht es um den Zustand des Menüs.
     link.element.dispatchEvent(new Event('click', { bubbles: true }))
     await nextTick()
