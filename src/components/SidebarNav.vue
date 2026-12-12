@@ -6,7 +6,7 @@ import messages from './SidebarNav.i18n.json'
 const { t } = useI18n({ useScope: 'local', messages })
 
 const props = defineProps<{
-  sections: readonly { id: string; label: string; children?: readonly { id: string; label: string }[] }[]
+  sections: readonly { id: string; label: string; href?: string; children?: readonly { id: string; label: string }[] }[]
   activeSectionId: string
   expanded: boolean
 }>()
@@ -39,7 +39,7 @@ watch(() => props.activeSectionId, (id) => {
           <a
             v-else
             class="nav-link"
-            :href="`#${section.id}`"
+            :href="section.href ?? `/#${section.id}`"
             :aria-current="section.id === activeSectionId ? 'page' : undefined"
             @click="$emit('navigate')"
           >
@@ -55,7 +55,7 @@ watch(() => props.activeSectionId, (id) => {
             <li v-for="child in section.children" :key="child.id">
               <a
                 class="nav-link"
-                :href="`#${child.id}`"
+                :href="`/#${child.id}`"
                 :aria-current="child.id === activeSectionId ? 'page' : undefined"
                 @click="$emit('navigate')"
               >{{ child.label }}</a>

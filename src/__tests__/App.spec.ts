@@ -17,6 +17,18 @@ afterEach(() => {
 })
 
 describe('App-Navigation', () => {
+  it('oeffnet die Ergebnisse direkt unter /ergebnisse', () => {
+    window.history.replaceState(null, '', '/ergebnisse')
+    const app = mount(App)
+
+    expect(app.get('header h1').text()).toBe('Ergebnisse')
+    expect(app.get('main').attributes('aria-label')).toBe('Ergebnisse')
+    expect(app.find('main h1').exists()).toBe(false)
+    expect(app.get('nav a[aria-current="page"]').attributes('href')).toBe('/ergebnisse')
+    expect(app.get('.brand-name').attributes('href')).toBe('/')
+    expect(app.get('nav a[href="/"]').text()).toBe('Übersicht')
+  })
+
   it('klappt Teams auf und zu, ohne die Seite zu wechseln oder die Sidebar zu schliessen', async () => {
     const app = mount(App, { attachTo: document.body })
     await app.get('#sidebar-toggle').trigger('click')
@@ -46,8 +58,8 @@ describe('App-Navigation', () => {
 
     expect(app.get('header h1').text()).toBe(label)
     expect(app.get('button[aria-controls="submenu-teams"]').attributes('aria-expanded')).toBe('true')
-    expect(app.get('nav a[aria-current="page"]').attributes('href')).toBe(`#${id}`)
-    expect(app.get(`nav a[href="#${id}"]`).isVisible()).toBe(true)
+    expect(app.get('nav a[aria-current="page"]').attributes('href')).toBe(`/#${id}`)
+    expect(app.get(`nav a[href="/#${id}"]`).isVisible()).toBe(true)
   })
 
   it('öffnet bei einem unbekannten URL-Abschnitt die Übersicht mit dem Karussell', () => {
@@ -70,7 +82,7 @@ describe('App-Navigation', () => {
     await nextTick()
 
     expect(app.get('main').attributes('aria-label')).toBe('Ergebnisse')
-    expect(app.get('nav a[aria-current="page"]').attributes('href')).toBe('#ergebnisse')
+    expect(app.get('nav a[aria-current="page"]').attributes('href')).toBe('/ergebnisse')
   })
 
   it('schließt das Menü mit Escape und setzt den Fokus zurück', async () => {
@@ -78,7 +90,7 @@ describe('App-Navigation', () => {
     const toggle = app.get('#sidebar-toggle')
     await toggle.trigger('click')
 
-    const link = app.get<HTMLAnchorElement>('nav a[href="#ergebnisse"]')
+    const link = app.get<HTMLAnchorElement>('nav a[href="/ergebnisse"]')
     expect(link.isVisible()).toBe(true)
     link.element.focus()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
@@ -102,7 +114,7 @@ describe('App-Navigation', () => {
     const toggle = app.get('#sidebar-toggle')
     await toggle.trigger('click')
 
-    const link = app.get('nav a[href="#ergebnisse"]')
+    const link = app.get('nav a[href="/ergebnisse"]')
     // URL-Wechsel werden separat geprüft. Hier geht es um den Zustand des Menüs.
     link.element.dispatchEvent(new Event('click', { bubbles: true }))
     await nextTick()

@@ -8,22 +8,28 @@ import PictureCarousel from './components/PictureCarousel.vue'
 
 const { t } = useI18n({ useScope: 'local', messages })
 const sections = computed(() => [
-  { id: 'uebersicht', label: t('sections.uebersicht'), children: [] },
+  { id: 'uebersicht', label: t('sections.uebersicht'), href: '/', children: [] },
   { id: 'teams', label: t('sections.teams'), children: [
     { id: 'zumwohltaeter-23', label: t('sections.zumwohltaeter23') },
     { id: 'dc-ruit', label: t('sections.dcRuit') },
   ] },
-  { id: 'ergebnisse', label: t('sections.ergebnisse'), children: [] },
+  { id: 'ergebnisse', label: t('sections.ergebnisse'), href: '/ergebnisse', children: [] },
 ] as const)
 
-const fragment = ref(window.location.hash.slice(1))
+function currentSectionId() {
+  return window.location.pathname.replace(/\/$/, '') === '/ergebnisse'
+    ? 'ergebnisse'
+    : window.location.hash.slice(1)
+}
+
+const fragment = ref(currentSectionId())
 const activeSection = computed(() => sections.value
   .flatMap(section => [section, ...section.children])
   .find(({ id }) => id === fragment.value) ?? sections.value[0])
 const sidebarExpanded = ref(false)
 
 function syncFragment() {
-  fragment.value = window.location.hash.slice(1)
+  fragment.value = currentSectionId()
 }
 
 function closeSidebar() {
