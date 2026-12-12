@@ -1,0 +1,11 @@
+{
+  "de": {
+    "sections": {
+      "uebersicht": "Übersicht",
+      "spielen": "Spielen",
+      "training": "Training",
+      "statistiken": "Statistiken"
+    },
+    "closeMenu": "Menü schließen"
+  }
+}

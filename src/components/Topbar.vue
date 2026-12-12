@@ -1,6 +1,13 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import messages from './Topbar.i18n.json'
+import dartMark from '../../assets/dart-mark.svg'
+
+const { t } = useI18n({ useScope: 'local', messages })
+
 defineProps<{
   title: string
+  overview: boolean
   expanded: boolean
 }>()
 
@@ -15,13 +22,20 @@ defineEmits<{ toggle: [] }>()
       type="button"
       aria-controls="sidebar-navigation"
       :aria-expanded="expanded"
-      :aria-label="expanded ? 'Sidebar einklappen' : 'Sidebar aufklappen'"
+      :aria-label="expanded ? t('collapseSidebar') : t('expandSidebar')"
       @click="$emit('toggle')"
     >
       <span class="burger-icon" aria-hidden="true"><span></span><span></span><span></span></span>
     </button>
-    <a class="brand-name" href="#uebersicht" aria-label="DartsRuit – Übersicht">Darts<span>Ruit</span></a>
-    <h1 v-if="title">{{ title }}</h1>
+    <a class="brand-name" href="#uebersicht" :aria-label="t('home')">
+      <img class="dart-mark" :src="dartMark" alt="" aria-hidden="true" />
+      <span>{{ t('brandPrefix') }}<b>{{ t('brandSuffix') }}</b></span>
+    </a>
+    <div class="location">
+      <span class="location-mark" aria-hidden="true"></span>
+      <span v-if="overview">{{ title }}</span>
+      <h1 v-else>{{ title }}</h1>
+    </div>
   </header>
 </template>
 
@@ -31,89 +45,80 @@ defineEmits<{ toggle: [] }>()
   top: 0;
   z-index: 30;
   grid-column: 1 / -1;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 0;
+  gap: 18px;
   min-width: 0;
-  min-height: var(--topbar-height);
-  padding: 16px 15px;
+  padding-inline: clamp(14px, 4vw, 68px);
   border-bottom: 1px solid var(--line);
-  background: #fff;
+  background: var(--background);
 }
 
 .menu-toggle {
-  display: grid;
-  flex: 0 0 44px;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 44px;
-  height: 44px;
-  place-items: center;
   padding: 0;
+  height: 44px;
   border: 0;
-  border-radius: 10px;
   background: transparent;
-  color: #214f37;
+  color: #e7e5ef;
   cursor: pointer;
 }
 
-.menu-toggle:hover {
-  background: #f0f5ef;
-}
-
-.menu-toggle:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -3px;
-}
-
-.burger-icon {
-  display: grid;
-  gap: 4px;
-  width: 20px;
-}
-
-.burger-icon span {
-  height: 2px;
-  border-radius: 2px;
-  background: currentColor;
-}
-
-.brand-name {
-  flex-shrink: 0;
-  color: inherit;
-  font-size: 21px;
-  font-weight: 750;
-  letter-spacing: -0.055em;
-  text-decoration: none;
-}
-
-.brand-name span {
+.menu-toggle:hover, .menu-toggle[aria-expanded='true'] {
   color: var(--accent);
 }
 
-.brand-name:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
+.burger-icon { display: grid; width: 20px; gap: 5px; }
+.burger-icon span { height: 1.5px; background: currentColor; }
+.burger-icon span:last-child { width: 70%; }
+
+.brand-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  font: 650 23px/1 var(--display);
+  letter-spacing: -.055em;
+  text-decoration: none;
 }
 
-.topbar h1 {
-  margin: 0 0 0 28px;
-  font-size: clamp(20px, 2.5vw, 27px);
-  font-weight: 700;
-  letter-spacing: -0.045em;
-  overflow-wrap: anywhere;
+.brand-name b { color: var(--accent); font-weight: inherit; }
+.dart-mark {
+  display: block;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
 }
+
+.location {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font: 500 13px/1 var(--display);
+}
+
+.location h1 { margin: 0; font: inherit; }
+.location-mark {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 9px #b798fb80;
+}
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 @media (max-width: 600px) {
-  .topbar {
-    padding: 10px 8px;
-  }
-
-  .topbar h1 {
-    min-width: 0;
-    margin-left: 16px;
-    font-size: 16px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+  .topbar { gap: 12px; }
+  .brand-name { font-size: 22px; gap: 6px; }
+  .dart-mark { width: 32px; height: 32px; }
+  .location { font-size: 12px; gap: 6px; }
 }
 </style>

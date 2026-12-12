@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import messages from './SidebarNav.i18n.json'
+
+const { t } = useI18n({ useScope: 'local', messages })
+
 defineProps<{
   sections: readonly { id: string; label: string }[]
   activeSectionId: string
@@ -9,7 +14,7 @@ defineEmits<{ navigate: [] }>()
 
 <template>
   <aside v-show="expanded" class="sidebar">
-    <nav id="sidebar-navigation" class="navigation" aria-label="Hauptnavigation">
+    <nav id="sidebar-navigation" class="navigation" :aria-label="t('navigation')">
       <ul>
         <li v-for="section in sections" :key="section.id">
           <a
@@ -36,7 +41,8 @@ defineEmits<{ navigate: [] }>()
   align-self: start;
   min-height: calc(100vh - var(--topbar-height));
   min-height: calc(100dvh - var(--topbar-height));
-  background: #fff;
+  background: var(--background);
+  border-right: 1px solid var(--line);
 }
 
 .icon-training {
@@ -84,8 +90,7 @@ defineEmits<{ navigate: [] }>()
   min-height: 48px;
   padding: 9px 14px;
   border: 1px solid transparent;
-  border-radius: 10px;
-  color: #505b52;
+  color: var(--muted);
   font-size: 14px;
   font-weight: 600;
   line-height: 1.25;
@@ -94,9 +99,9 @@ defineEmits<{ navigate: [] }>()
 }
 
 .nav-link[aria-current='page'] {
-  border-color: #dceade;
-  background: #eaf3eb;
-  color: #214f37;
+  border-color: #534663;
+  background: #282235;
+  color: var(--accent);
 }
 
 .nav-link[aria-current='page']::after {
@@ -104,21 +109,20 @@ defineEmits<{ navigate: [] }>()
   inset-block: 12px;
   inset-inline-start: -1px;
   width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: #3a7953;
+  background: var(--accent);
   content: '';
 }
 
 @media (hover: hover) {
   .nav-link:hover {
-    border-color: #e0ebe0;
-    background: #f0f5ef;
-    color: #214f37;
+    border-color: #464054;
+    background: #211f2a;
+    color: var(--accent);
   }
 
   .nav-link[aria-current='page']:hover {
-    border-color: #cfe2d2;
-    background: #e2efe4;
+    border-color: #71618b;
+    background: #30283f;
   }
 }
 
@@ -135,7 +139,6 @@ defineEmits<{ navigate: [] }>()
 
 .icon-uebersicht {
   border: 1.5px solid currentColor;
-  border-radius: 4px;
   background:
     linear-gradient(currentColor, currentColor) 50% 0 / 1.5px 100% no-repeat,
     linear-gradient(currentColor, currentColor) 0 50% / 100% 1.5px no-repeat;

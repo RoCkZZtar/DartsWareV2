@@ -1,18 +1,21 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import messages from './App.i18n.json'
 import SidebarNav from './components/SidebarNav.vue'
 import Topbar from './components/Topbar.vue'
 import PictureCarousel from './components/PictureCarousel.vue'
 
-const sections = [
-  { id: 'uebersicht', label: 'Übersicht' },
-  { id: 'spielen', label: 'Spielen' },
-  { id: 'training', label: 'Training' },
-  { id: 'statistiken', label: 'Statistiken' },
-] as const
+const { t } = useI18n({ useScope: 'local', messages })
+const sections = computed(() => [
+  { id: 'uebersicht', label: t('sections.uebersicht') },
+  { id: 'spielen', label: t('sections.spielen') },
+  { id: 'training', label: t('sections.training') },
+  { id: 'statistiken', label: t('sections.statistiken') },
+] as const)
 
 const fragment = ref(window.location.hash.slice(1))
-const activeSection = computed(() => sections.find(({ id }) => id === fragment.value) ?? sections[0])
+const activeSection = computed(() => sections.value.find(({ id }) => id === fragment.value) ?? sections.value[0])
 const sidebarExpanded = ref(false)
 
 function syncFragment() {
@@ -45,7 +48,8 @@ onUnmounted(() => {
 <template>
   <div class="layout" :class="{ 'sidebar-expanded': sidebarExpanded }">
     <Topbar
-      :title="activeSection.id === 'uebersicht' ? '' : activeSection.label"
+      :title="activeSection.label"
+      :overview="activeSection.id === 'uebersicht'"
       :expanded="sidebarExpanded"
       @toggle="sidebarExpanded = !sidebarExpanded"
     />
@@ -59,7 +63,7 @@ onUnmounted(() => {
       v-if="sidebarExpanded"
       class="sidebar-backdrop"
       type="button"
-      aria-label="Menü schließen"
+      :aria-label="t('closeMenu')"
       @click="closeSidebar"
     ></button>
 
@@ -71,13 +75,17 @@ onUnmounted(() => {
 
 <style>
 :root {
-  font-family: 'Segoe UI', system-ui, sans-serif;
-  color: #202820;
-  background: #fafbf9;
-  font-synthesis: none;
-  --accent: #286044;
-  --line: #e8ede7;
-  --topbar-height: 86px;
+  color-scheme: dark;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  color: #f5f3ff;
+  background: var(--background);
+  --background: #080910;
+  --accent: #c8b7ff;
+  --line: #353442;
+  --muted: #b3b0c2;
+  --display: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', Consolas, monospace;
+  --topbar-height: 70px;
 }
 
 *, *::before, *::after {
@@ -105,6 +113,7 @@ body {
   grid-column: 2;
   grid-row: 2;
   min-width: 0;
+  background: var(--background);
 }
 
 .sidebar-backdrop {
@@ -128,7 +137,7 @@ body {
     z-index: 10;
     padding: 0;
     border: 0;
-    background: rgb(20 30 23 / 28%);
+    background: rgb(0 0 0 / 65%);
   }
 }
 

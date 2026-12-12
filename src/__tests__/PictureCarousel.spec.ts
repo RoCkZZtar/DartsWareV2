@@ -2,11 +2,16 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PictureCarousel from '../components/PictureCarousel.vue'
+import { createAppI18n } from '../i18n'
 
 enableAutoUnmount(afterEach)
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 function mountCarousel() {
-  const carousel = mount(PictureCarousel)
+  const carousel = mount(PictureCarousel, { global: { plugins: [createAppI18n()] } })
   return {
     carousel,
     activeButton: () => carousel.get('button[aria-current="true"]'),
@@ -38,12 +43,54 @@ function setupDrag() {
 }
 
 describe('Bilderkarussell', () => {
+  it('rotiert alle fünf Sekunden und pausiert auf Wunsch', async () => {
+    vi.useFakeTimers()
+    const { carousel, activeImage } = mountCarousel()
+    await vi.advanceTimersByTimeAsync(4999)
+    expect(activeImage().attributes('alt')).toBe('DartsRuit – Bild 1')
+    await vi.advanceTimersByTimeAsync(1)
+    expect(activeImage().attributes('alt')).toBe('DartsRuit – Bild 2')
+    await carousel.get('.rotation-toggle').trigger('click')
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(activeImage().attributes('alt')).toBe('DartsRuit – Bild 2')
+    await carousel.get('.rotation-toggle').trigger('click')
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(activeImage().attributes('alt')).toBe('DartsRuit – Bild 3')
+    carousel.unmount()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('wartet nach einer Touch-Geste erneut fünf Sekunden', async () => {
+    vi.useFakeTimers()
+    const { activeImage, pointer } = setupDrag()
+    await vi.advanceTimersByTimeAsync(4000)
+    await pointer('pointerdown', 250, 'touch')
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(activeImage().attributes('alt')).toBe('DartsRuit – Bild 1')
+    await pointer('pointerup', 150, 'touch')
+    expect(activeImage().attributes('alt')).toBe('DartsRuit – Bild 2')
+    await vi.advanceTimersByTimeAsync(4999)
+    expect(activeImage().attributes('alt')).toBe('DartsRuit – Bild 2')
+    await vi.advanceTimersByTimeAsync(1)
+    expect(activeImage().attributes('alt')).toBe('DartsRuit – Bild 3')
+  })
+
+  it('berücksichtigt die Einstellung für reduzierte Bewegung', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }))
+    const { activeImage } = mountCarousel()
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(activeImage().attributes('alt')).toBe('DartsRuit – Bild 1')
+  })
+
   it('zeigt ein Startbild und wechselt über die Bildpunkte ohne sichtbare Pfeile', async () => {
     const { carousel, activeButton, activeImage, status } = mountCarousel()
     const dots = carousel.findAll('nav button')
 
     expect(activeImage().attributes('alt')).toBe('DartsRuit – Bild 1')
-    expect(carousel.findAll('button')).toHaveLength(dots.length)
+    expect(carousel.find('button[aria-label="Bildwechsel pausieren"]').exists()).toBe(true)
     await carousel.get('button[aria-label="Bild 3 anzeigen"]').trigger('click')
 
     expect(activeButton().attributes('aria-label')).toBe('Bild 3 anzeigen')

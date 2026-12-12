@@ -6,6 +6,7 @@ description: Entwickelt das Vue-Frontend von dartsruitv2. Verwenden für moderne
 # Darts-Frontend entwickeln
 
 Setze die gewünschte Funktion in der bestehenden Website um. Prüfe zuerst `package.json`, `src/App.vue` und die für die Aufgabe relevanten Komponenten, Styles und Datenquellen. Verwende den vorhandenen Stack aus Vue 3, TypeScript und Vite. Übernimm vorhandene Komponenten, Designentscheidungen und Projektkonventionen, wenn sie zur Aufgabe passen.
+Wichtig hierbei ist das die Website immer für mobil Anwendungen zugänglich ist.
 
 ## Oberfläche gestalten
 

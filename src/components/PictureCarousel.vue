@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import messages from './PictureCarousel.i18n.json'
+
+const { t, te } = useI18n({ useScope: 'local', messages })
 
 const imageFiles = import.meta.glob<string>('../../assets/main/*.{jpg,jpeg,png,webp,avif}', {
   eager: true,
@@ -8,33 +12,89 @@ const imageFiles = import.meta.glob<string>('../../assets/main/*.{jpg,jpeg,png,w
 })
 const images = Object.entries(imageFiles)
   .sort(([a], [b]) => a.localeCompare(b, 'de', { numeric: true }))
-  .map(([path, src], index) => ({ path, src, alt: `DartsRuit – Bild ${index + 1}` }))
+  .map(([path, src], index) => ({
+    path, src, number: index + 1,
+    titleKey: 'titles.' + path.slice(path.lastIndexOf('/') + 1, path.lastIndexOf('.')),
+  }))
 const canSwipe = images.length > 1
-// Repeat two images at each end so the preview cards stay visible while the loop wraps.
-const firstPosition = canSwipe ? 2 : 0
-const slides = canSwipe ? [...images.slice(-2), ...images, ...images.slice(0, 2)] : images
+const firstPosition = canSwipe ? 1 : 0
+const slides = canSwipe ? [...images.slice(-1), ...images, images[0]!] : images
 const position = ref(firstPosition)
 const activeIndex = computed(() => canSwipe
   ? (position.value - firstPosition + images.length) % images.length
   : 0,
 )
-const slideStep = 0.48
 const dragOffset = ref(0)
-const dragProgress = ref(0)
 const isDragging = ref(false)
 const skipTransition = ref(false)
 let gesture: { pointerId: number; startX: number; stepWidth: number } | undefined
+const rotationInterval = 5000
+const paused = ref(false)
+const hovered = ref(false)
+const focused = ref(false)
+const pageHidden = ref(document.hidden)
+const reducedMotion = ref(false)
+const inView = ref(true)
+const collection = ref<HTMLElement>()
+const rotating = computed(() => canSwipe && !paused.value && !hovered.value &&
+  !focused.value && !isDragging.value && !pageHidden.value &&
+  !reducedMotion.value && inView.value)
+let rotationTimer: ReturnType<typeof setTimeout> | undefined
+let motionPreference: MediaQueryList | undefined
+let visibilityObserver: IntersectionObserver | undefined
+
+function scheduleRotation() {
+  clearTimeout(rotationTimer)
+  if (rotating.value) {
+    rotationTimer = setTimeout(() => move(1), rotationInterval)
+  }
+}
+
+function syncVisibility() {
+  pageHidden.value = document.hidden
+}
+
+function syncMotionPreference() {
+  reducedMotion.value = motionPreference?.matches ?? false
+}
+
+function onFocusOut(event: FocusEvent) {
+  focused.value = (event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)
+}
+
+watch(rotating, scheduleRotation)
+onMounted(() => {
+  motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+  syncMotionPreference()
+  motionPreference?.addEventListener('change', syncMotionPreference)
+  document.addEventListener('visibilitychange', syncVisibility)
+  if (collection.value && typeof IntersectionObserver !== 'undefined') {
+    visibilityObserver = new IntersectionObserver(([entry]) => {
+      inView.value = entry?.isIntersecting ?? false
+    })
+    visibilityObserver.observe(collection.value)
+  }
+  scheduleRotation()
+})
+onUnmounted(() => {
+  clearTimeout(rotationTimer)
+  visibilityObserver?.disconnect()
+  motionPreference?.removeEventListener('change', syncMotionPreference)
+  document.removeEventListener('visibilitychange', syncVisibility)
+})
 
 function move(direction: number) {
   if (gesture) return
   skipTransition.value = false
   position.value = firstPosition + activeIndex.value + direction
+  scheduleRotation()
 }
 
 function selectImage(index: number) {
   if (gesture || index === activeIndex.value) return
   skipTransition.value = false
   position.value = firstPosition + index
+  scheduleRotation()
 }
 
 function resetLoopPosition() {
@@ -63,7 +123,7 @@ function onPointerDown(event: PointerEvent) {
   gesture = {
     pointerId: event.pointerId,
     startX: event.clientX,
-    stepWidth: frame.clientWidth * slideStep,
+    stepWidth: frame.clientWidth,
   }
   isDragging.value = true
 }
@@ -72,7 +132,6 @@ function onPointerMove(event: PointerEvent) {
   if (gesture?.pointerId !== event.pointerId) return
   const distance = event.clientX - gesture.startX
   dragOffset.value = Math.max(-gesture.stepWidth, Math.min(distance, gesture.stepWidth))
-  dragProgress.value = dragOffset.value / gesture.stepWidth
 }
 
 function endDrag(event: PointerEvent) {
@@ -83,18 +142,13 @@ function endDrag(event: PointerEvent) {
   isDragging.value = false
   skipTransition.value = false
   dragOffset.value = 0
-  dragProgress.value = 0
   if (event.type === 'pointerup' && Math.abs(distance) >= threshold) {
     move(distance < 0 ? 1 : -1)
   }
 }
 
-function cardStyle(index: number) {
-  const distance = Math.min(1, Math.abs(index - position.value + dragProgress.value))
-  return {
-    '--depth': distance,
-    zIndex: distance < 0.5 || (index === position.value && distance === 0.5) ? 2 : 1,
-  }
+function imageTitle(image: typeof images[number]) {
+  return te(image.titleKey) ? t(image.titleKey) : t('imageAlt', { number: image.number })
 }
 </script>
 
@@ -102,15 +156,22 @@ function cardStyle(index: number) {
   <section
     class="gallery"
     aria-labelledby="gallery-title"
-    aria-roledescription="Karussell"
+    :aria-roledescription="t('carousel')"
     @keydown="onKeydown"
   >
     <header class="gallery-heading">
-      <p class="eyebrow">DartsRuit</p>
-      <h1 id="gallery-title">Unsere Bilder</h1>
+      <h1 id="gallery-title">{{ t('title') }}</h1>
     </header>
 
-    <template v-if="images.length">
+    <div
+      v-if="images.length"
+      ref="collection"
+      class="collection"
+      @pointerenter="hovered = $event.pointerType === 'mouse'"
+      @pointerleave="hovered = false"
+      @focusin="focused = true"
+      @focusout="onFocusOut"
+    >
       <div
         class="picture-frame"
         :class="{ 'can-swipe': canSwipe, 'is-dragging': isDragging }"
@@ -124,8 +185,7 @@ function cardStyle(index: number) {
           class="slide-track"
           :class="{ 'skip-transition': skipTransition }"
           :style="{
-            '--slide-step': `${slideStep * 100}%`,
-            transform: `translateX(calc(${-position * slideStep * 100}% + ${dragOffset}px))`,
+            transform: `translateX(calc(${-position * 100}% + ${dragOffset}px))`,
           }"
           @transitionend.self="resetLoopPosition"
         >
@@ -133,187 +193,198 @@ function cardStyle(index: number) {
             v-for="(image, index) in slides"
             :key="index"
             class="slide"
-            :style="cardStyle(index)"
             :aria-hidden="index !== position"
           >
-            <div class="picture-card">
-              <img :src="image.src" :alt="image.alt" draggable="false" />
+            <img class="main-image" :class="{ 'board-image': image.titleKey === 'titles.am-board' }"
+              :src="image.src" :alt="t('imageAlt', { number: image.number })" draggable="false" />
+            <div class="caption">
+              <strong>{{ imageTitle(image) }}</strong>
             </div>
           </div>
         </div>
       </div>
 
-      <nav v-if="canSwipe" class="pagination" aria-label="Bild auswählen">
+      <div v-if="canSwipe" class="rotation-controls">
+        <button
+          type="button"
+          class="rotation-toggle"
+          :aria-label="paused ? t('resumeRotation') : t('pauseRotation')"
+          :aria-pressed="paused"
+          @click="paused = !paused"
+        >{{ paused ? t('resumeRotation') : t('pauseRotation') }}</button>
+      </div>
+      <nav v-if="canSwipe" class="pagination" :aria-label="t('selectImage')">
         <button
           v-for="(image, index) in images"
           :key="image.path"
           type="button"
-          class="dot-button"
-          :aria-label="`Bild ${index + 1} anzeigen`"
+          class="thumbnail"
+          :aria-label="t('showImage', { number: index + 1 })"
           :aria-current="index === activeIndex ? 'true' : undefined"
           @click="selectImage(index)"
-        ><span></span></button>
+        >
+          <span class="thumbnail-image"><img :src="image.src" alt="" draggable="false" /></span>
+          <span class="thumbnail-label">{{ imageTitle(image) }}</span>
+        </button>
       </nav>
-      <p class="sr-only" role="status" aria-atomic="true">Bild {{ activeIndex + 1 }} von {{ images.length }}</p>
-    </template>
-    <p v-else class="empty-state">Noch keine Bilder vorhanden.</p>
+      <p class="sr-only" role="status" :aria-live="rotating ? 'off' : 'polite'" aria-atomic="true">{{ t('status', { number: activeIndex + 1, count: images.length }) }}</p>
+    </div>
+    <p v-else class="empty-state">{{ t('empty') }}</p>
   </section>
 </template>
 
 <style scoped>
 .gallery {
-  width: min(100%, 1120px);
-  margin: 0 auto;
-  padding: clamp(20px, 4vw, 48px);
+  padding-bottom: clamp(32px, 5vw, 72px);
 }
 
 .gallery-heading {
-  margin-bottom: 22px;
-}
-
-.eyebrow {
-  margin: 0 0 6px;
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+  padding: clamp(36px, 5vw, 64px) 16px;
+  text-align: center;
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(26px, 4vw, 38px);
-  font-weight: 700;
-  letter-spacing: -0.045em;
+  font: 650 clamp(42px, 5.3vw, 84px)/1.12 var(--display);
+  text-transform: uppercase;
+  letter-spacing: .055em;
+  color: #f3edff;
+  background: linear-gradient(175deg, white 28%, #e0daf0 62%, #ae9cc9);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.collection {
+  position: relative;
+  width: min(1120px, calc(100% - clamp(32px, 10vw, 160px)));
+  margin: 0 auto;
 }
 
 .picture-frame {
-  --card-width: 76%;
-  --card-radius: 18px;
-  overflow: clip;
-  padding-block: 8px 18px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--background);
 }
-
-.picture-frame.can-swipe {
-  cursor: grab;
-  touch-action: pan-y pinch-zoom;
-  user-select: none;
-}
-
-.picture-frame.is-dragging {
-  cursor: grabbing;
-}
+.picture-frame.can-swipe { cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; }
+.picture-frame.is-dragging { cursor: grabbing; }
 
 .slide-track {
-  position: relative;
   display: flex;
   width: 100%;
-  aspect-ratio: 16 / 10;
-  max-height: 65vh;
-  transition: transform 280ms cubic-bezier(0.22, 0.65, 0.36, 1);
+  aspect-ratio: 3.2;
+  max-height: 51vh;
+  transition: transform 320ms cubic-bezier(.22,.7,.25,1);
 }
 
-.can-swipe .slide-track {
-  left: calc((100% - var(--card-width)) / 2);
-  aspect-ratio: 2 / 1;
+.is-dragging .slide-track, .skip-transition { transition: none; }
+.slide { flex: 0 0 100%; position: relative; min-width: 0; overflow: hidden; }
+
+.main-image { display: block; width: 100%; height: 100%; object-fit: contain; }
+.board-image { object-fit: cover; object-position: 64% center; }
+.caption {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  align-content: end;
+  gap: 6px;
+  min-height: 48%;
+  padding: clamp(20px, 2.7vw, 40px);
+  background: linear-gradient(transparent, rgb(8 7 15 / 90%));
+  pointer-events: none;
 }
 
-.is-dragging .slide-track,
-.is-dragging .picture-card,
-.skip-transition,
-.skip-transition .picture-card {
-  transition: none;
-}
-
-.slide {
-  position: relative;
-  flex: 0 0 100%;
-  min-width: 0;
-}
-
-.can-swipe .slide {
-  flex-basis: var(--card-width);
-  margin-right: calc(var(--slide-step) - var(--card-width));
-}
-
-.picture-card {
-  height: 100%;
-  overflow: hidden;
-  border-radius: var(--card-radius);
-  background: #17241d;
-  box-shadow: 0 6px 16px rgb(23 36 29 / 24%);
-  filter: brightness(calc(1 - var(--depth) * 0.2));
-  transform: scale(calc(1 - var(--depth) * 0.15));
-  transition: transform 280ms cubic-bezier(0.22, 0.65, 0.36, 1), filter 280ms ease;
-}
-
-.slide img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-button:focus-visible {
-  outline: 3px solid #6dab7e;
-  outline-offset: 3px;
+.caption strong {
+  font: 600 clamp(28px, 3vw, 44px)/1.1 var(--display);
+  letter-spacing: -.035em;
 }
 
 .pagination {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 2px;
+  padding: 14px 5px 5px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  gap: clamp(8px, 1.15vw, 16px);
 }
 
-.dot-button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+.rotation-controls { display: flex; justify-content: flex-end; }
+.rotation-toggle {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.rotation-toggle:hover { color: var(--accent); }
+.rotation-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.thumbnail {
+  min-width: 0;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  color: var(--muted);
   background: transparent;
+  text-align: left;
   cursor: pointer;
 }
 
-.dot-button span {
-  width: 8px;
-  height: 8px;
-  border-radius: 8px;
-  background: #b6c4b8;
-  transition: width 180ms ease, background-color 180ms ease;
+.thumbnail-image {
+  display: block;
+  padding: 3px;
+  border: 1px solid var(--line);
+  background: var(--background);
 }
 
-.dot-button[aria-current] span { width: 24px; background: var(--accent); }
-.dot-button:hover span { background: var(--accent); }
+.thumbnail img {
+  display: block;
+  width: 100%;
+  height: clamp(55px, 6vw, 88px);
+  object-fit: cover;
+  opacity: .73;
+  transition: opacity 160ms ease;
+}
+
+.thumbnail-label {
+  display: block;
+  padding: 7px 2px 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.thumbnail:hover img, .thumbnail[aria-current] img { opacity: 1; }
+.thumbnail[aria-current] .thumbnail-image { border-color: var(--accent); }
+.thumbnail[aria-current] { color: var(--accent); }
+.thumbnail:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
 .sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
-  padding: 0;
-  margin: -1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
 }
 
-.empty-state { color: #647064; }
+.empty-state { text-align: center; color: var(--muted); }
 
 @media (max-width: 600px) {
-  .gallery { padding: 24px 16px; }
-  .gallery-heading { margin-bottom: 16px; }
-  .picture-frame {
-    --card-width: 78%;
-    --card-radius: 12px;
-  }
-  .slide-track { aspect-ratio: 4 / 3; }
-  .can-swipe .slide-track { aspect-ratio: 5 / 3; }
+  h1 { font-size: clamp(32px, 8.5vw, 46px); letter-spacing: .035em; }
+  .collection { width: calc(100% - 24px); }
+  .pagination { padding: 10px 2px 5px; }
+  .slide-track { aspect-ratio: 1.3; max-height: none; }
+  .pagination { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 13px; }
+  .thumbnail img { height: clamp(50px, 12vw, 68px); }
+  .thumbnail-label { font-size: 11px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .slide-track, .picture-card { transition-duration: 1ms; }
-  .dot-button span { transition: none; }
+  .slide-track { transition-duration: 1ms; }
+  .thumbnail img { transition: none; }
 }
 </style>
