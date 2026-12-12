@@ -76,13 +76,14 @@ onUnmounted(() => {
 <style>
 :root {
   color-scheme: dark;
-  font-family: 'Barlow', 'Segoe UI', system-ui, sans-serif;
-  color: #f3f4ee;
-  background: #101210;
-  --accent: #c1fa40;
-  --line: #333732;
-  --muted: #b1b5ab;
-  --display: 'Barlow Condensed', 'Bahnschrift Condensed', Impact, 'Arial Narrow', sans-serif;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  color: #f5f3ff;
+  background: var(--background);
+  --background: #080910;
+  --accent: #c8b7ff;
+  --line: #353442;
+  --muted: #b3b0c2;
+  --display: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', Consolas, monospace;
   --topbar-height: 70px;
 }
@@ -112,7 +113,7 @@ body {
   grid-column: 2;
   grid-row: 2;
   min-width: 0;
-  background: radial-gradient(ellipse at 86% 0%, #20251b66, transparent 56%);
+  background: var(--background);
 }
 
 .sidebar-backdrop {

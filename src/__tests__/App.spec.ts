@@ -60,7 +60,11 @@ describe('App-Navigation', () => {
     { layout: 'schmal', narrow: true, isOpen: 'false' },
     { layout: 'breit', narrow: false, isOpen: 'true' },
   ])('reagiert im Layout $layout passend auf die Menüauswahl', async ({ narrow, isOpen }) => {
-    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: narrow })))
+    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+      matches: query === '(max-width: 600px)' && narrow,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })))
     const app = mount(App)
     const toggle = app.get('#sidebar-toggle')
     await toggle.trigger('click')

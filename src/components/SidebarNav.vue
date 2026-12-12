@@ -41,7 +41,7 @@ defineEmits<{ navigate: [] }>()
   align-self: start;
   min-height: calc(100vh - var(--topbar-height));
   min-height: calc(100dvh - var(--topbar-height));
-  background: #171a16;
+  background: var(--background);
   border-right: 1px solid var(--line);
 }
 
@@ -90,7 +90,6 @@ defineEmits<{ navigate: [] }>()
   min-height: 48px;
   padding: 9px 14px;
   border: 1px solid transparent;
-  border-radius: 10px;
   color: var(--muted);
   font-size: 14px;
   font-weight: 600;
@@ -100,8 +99,8 @@ defineEmits<{ navigate: [] }>()
 }
 
 .nav-link[aria-current='page'] {
-  border-color: #4c5c37;
-  background: #262e1f;
+  border-color: #534663;
+  background: #282235;
   color: var(--accent);
 }
 
@@ -110,21 +109,20 @@ defineEmits<{ navigate: [] }>()
   inset-block: 12px;
   inset-inline-start: -1px;
   width: 3px;
-  border-radius: 0 3px 3px 0;
   background: var(--accent);
   content: '';
 }
 
 @media (hover: hover) {
   .nav-link:hover {
-    border-color: #51584b;
-    background: #242821;
+    border-color: #464054;
+    background: #211f2a;
     color: var(--accent);
   }
 
   .nav-link[aria-current='page']:hover {
-    border-color: #617c3c;
-    background: #303b25;
+    border-color: #71618b;
+    background: #30283f;
   }
 }
 
@@ -141,7 +139,6 @@ defineEmits<{ navigate: [] }>()
 
 .icon-uebersicht {
   border: 1.5px solid currentColor;
-  border-radius: 4px;
   background:
     linear-gradient(currentColor, currentColor) 50% 0 / 1.5px 100% no-repeat,
     linear-gradient(currentColor, currentColor) 0 50% / 100% 1.5px no-repeat;

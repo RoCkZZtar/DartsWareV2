@@ -44,33 +44,35 @@ defineEmits<{ toggle: [] }>()
   top: 0;
   z-index: 30;
   grid-column: 1 / -1;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 18px;
   min-width: 0;
   padding-inline: clamp(14px, 4vw, 68px);
   border-bottom: 1px solid var(--line);
-  background: #151714;
+  background: var(--background);
 }
 
 .menu-toggle {
-  display: grid;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 44px;
+  padding: 0;
   height: 44px;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  border: 0;
   background: transparent;
-  color: #e7e9e1;
+  color: #e7e5ef;
   cursor: pointer;
 }
 
 .menu-toggle:hover, .menu-toggle[aria-expanded='true'] {
   color: var(--accent);
-  border-color: #718b44;
 }
 
-.burger-icon { display: grid; width: 16px; gap: 4px; }
+.burger-icon { display: grid; width: 20px; gap: 5px; }
 .burger-icon span { height: 1.5px; background: currentColor; }
 .burger-icon span:last-child { width: 70%; }
 
@@ -79,17 +81,16 @@ defineEmits<{ toggle: [] }>()
   align-items: center;
   gap: 10px;
   color: inherit;
-  font: italic 900 25px/1 var(--display);
-  letter-spacing: -.045em;
+  font: 650 23px/1 var(--display);
+  letter-spacing: -.055em;
   text-decoration: none;
-  text-transform: uppercase;
 }
 
-.brand-name b { color: var(--accent); }
+.brand-name b { color: var(--accent); font-weight: inherit; }
 .flight-mark {
-  width: 27px;
-  height: 31px;
-  background: var(--accent);
+  width: 25px;
+  height: 27px;
+  background: linear-gradient(140deg, #fff 10%, #a48bff 60%, #7773bd);
   clip-path: polygon(0 26%, 100% 0, 76% 34%, 21% 60%, 76% 40%, 9% 100%, 22% 64%);
 }
 
@@ -99,17 +100,16 @@ defineEmits<{ toggle: [] }>()
   align-items: center;
   gap: 10px;
   color: var(--muted);
-  font: 600 11px/1 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: .12em;
+  font: 500 13px/1 var(--display);
 }
 
 .location h1 { margin: 0; font: inherit; }
 .location-mark {
   width: 7px;
   height: 7px;
-  border: 1px solid var(--accent);
-  transform: rotate(45deg);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 9px #b798fb80;
 }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -118,6 +118,6 @@ defineEmits<{ toggle: [] }>()
   .topbar { gap: 12px; }
   .brand-name { font-size: 22px; gap: 6px; }
   .flight-mark { width: 22px; height: 25px; }
-  .location { font-size: 10px; gap: 6px; }
+  .location { font-size: 12px; gap: 6px; }
 }
 </style>

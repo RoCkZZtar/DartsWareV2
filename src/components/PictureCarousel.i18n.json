@@ -1,8 +1,8 @@
 {
   "de": {
     "carousel": "Karussell",
-    "archive": "Fotoarchiv",
-    "count": "{count} Motiv | {count} Motive",
+    "pauseRotation": "Bildwechsel pausieren",
+    "resumeRotation": "Bildwechsel fortsetzen",
     "titles": {
       "am-board": "Am Board",
       "bild1": "Marktanalyse",

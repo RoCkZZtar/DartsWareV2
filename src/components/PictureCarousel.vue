@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import messages from './PictureCarousel.i18n.json'
 
@@ -28,17 +28,73 @@ const dragOffset = ref(0)
 const isDragging = ref(false)
 const skipTransition = ref(false)
 let gesture: { pointerId: number; startX: number; stepWidth: number } | undefined
+const rotationInterval = 5000
+const paused = ref(false)
+const hovered = ref(false)
+const focused = ref(false)
+const pageHidden = ref(document.hidden)
+const reducedMotion = ref(false)
+const inView = ref(true)
+const collection = ref<HTMLElement>()
+const rotating = computed(() => canSwipe && !paused.value && !hovered.value &&
+  !focused.value && !isDragging.value && !pageHidden.value &&
+  !reducedMotion.value && inView.value)
+let rotationTimer: ReturnType<typeof setTimeout> | undefined
+let motionPreference: MediaQueryList | undefined
+let visibilityObserver: IntersectionObserver | undefined
+
+function scheduleRotation() {
+  clearTimeout(rotationTimer)
+  if (rotating.value) {
+    rotationTimer = setTimeout(() => move(1), rotationInterval)
+  }
+}
+
+function syncVisibility() {
+  pageHidden.value = document.hidden
+}
+
+function syncMotionPreference() {
+  reducedMotion.value = motionPreference?.matches ?? false
+}
+
+function onFocusOut(event: FocusEvent) {
+  focused.value = (event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)
+}
+
+watch(rotating, scheduleRotation)
+onMounted(() => {
+  motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+  syncMotionPreference()
+  motionPreference?.addEventListener('change', syncMotionPreference)
+  document.addEventListener('visibilitychange', syncVisibility)
+  if (collection.value && typeof IntersectionObserver !== 'undefined') {
+    visibilityObserver = new IntersectionObserver(([entry]) => {
+      inView.value = entry?.isIntersecting ?? false
+    })
+    visibilityObserver.observe(collection.value)
+  }
+  scheduleRotation()
+})
+onUnmounted(() => {
+  clearTimeout(rotationTimer)
+  visibilityObserver?.disconnect()
+  motionPreference?.removeEventListener('change', syncMotionPreference)
+  document.removeEventListener('visibilitychange', syncVisibility)
+})
 
 function move(direction: number) {
   if (gesture) return
   skipTransition.value = false
   position.value = firstPosition + activeIndex.value + direction
+  scheduleRotation()
 }
 
 function selectImage(index: number) {
   if (gesture || index === activeIndex.value) return
   skipTransition.value = false
   position.value = firstPosition + index
+  scheduleRotation()
 }
 
 function resetLoopPosition() {
@@ -104,14 +160,18 @@ function imageTitle(image: typeof images[number]) {
     @keydown="onKeydown"
   >
     <header class="gallery-heading">
-      <div>
-        <p class="eyebrow">{{ t('archive') }}</p>
-        <h1 id="gallery-title">{{ t('title') }}</h1>
-      </div>
-      <span v-if="images.length" class="image-count">{{ t('count', images.length) }}</span>
+      <h1 id="gallery-title">{{ t('title') }}</h1>
     </header>
 
-    <template v-if="images.length">
+    <div
+      v-if="images.length"
+      ref="collection"
+      class="collection"
+      @pointerenter="hovered = $event.pointerType === 'mouse'"
+      @pointerleave="hovered = false"
+      @focusin="focused = true"
+      @focusout="onFocusOut"
+    >
       <div
         class="picture-frame"
         :class="{ 'can-swipe': canSwipe, 'is-dragging': isDragging }"
@@ -138,13 +198,21 @@ function imageTitle(image: typeof images[number]) {
             <img class="main-image" :class="{ 'board-image': image.titleKey === 'titles.am-board' }"
               :src="image.src" :alt="t('imageAlt', { number: image.number })" draggable="false" />
             <div class="caption">
-              <span class="frame-number">{{ String(image.number).padStart(2, '0') }} / {{ String(images.length).padStart(2, '0') }}</span>
               <strong>{{ imageTitle(image) }}</strong>
             </div>
           </div>
         </div>
       </div>
 
+      <div v-if="canSwipe" class="rotation-controls">
+        <button
+          type="button"
+          class="rotation-toggle"
+          :aria-label="paused ? t('resumeRotation') : t('pauseRotation')"
+          :aria-pressed="paused"
+          @click="paused = !paused"
+        >{{ paused ? t('resumeRotation') : t('pauseRotation') }}</button>
+      </div>
       <nav v-if="canSwipe" class="pagination" :aria-label="t('selectImage')">
         <button
           v-for="(image, index) in images"
@@ -159,89 +227,56 @@ function imageTitle(image: typeof images[number]) {
           <span class="thumbnail-label">{{ imageTitle(image) }}</span>
         </button>
       </nav>
-      <p class="sr-only" role="status" aria-atomic="true">{{ t('status', { number: activeIndex + 1, count: images.length }) }}</p>
-    </template>
+      <p class="sr-only" role="status" :aria-live="rotating ? 'off' : 'polite'" aria-atomic="true">{{ t('status', { number: activeIndex + 1, count: images.length }) }}</p>
+    </div>
     <p v-else class="empty-state">{{ t('empty') }}</p>
   </section>
 </template>
 
 <style scoped>
 .gallery {
-  width: min(100%, 1380px);
-  margin: 0 auto;
-  padding: clamp(30px, 3.8vw, 58px) clamp(20px, 5.4vw, 78px) 48px;
+  padding-bottom: clamp(32px, 5vw, 72px);
 }
 
 .gallery-heading {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: clamp(20px, 2vw, 30px);
-}
-
-.eyebrow, .image-count, .frame-number {
-  font: 600 11px/1.3 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: .14em;
-}
-
-.eyebrow, .frame-number {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  margin: 0;
-  color: var(--accent);
-}
-
-.eyebrow::before {
-  content: '';
-  width: 23px;
-  height: 9px;
-  transform: skewX(-30deg);
-  background: repeating-linear-gradient(90deg, var(--accent) 0 4px, transparent 4px 8px);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+  padding: clamp(36px, 5vw, 64px) 16px;
+  text-align: center;
 }
 
 h1 {
-  margin: 10px 0 0;
-  font: italic 900 clamp(43px, 5.3vw, 78px)/.98 var(--display);
+  margin: 0;
+  font: 650 clamp(42px, 5.3vw, 84px)/1.12 var(--display);
   text-transform: uppercase;
-  letter-spacing: -.045em;
+  letter-spacing: .055em;
+  color: #f3edff;
+  background: linear-gradient(175deg, white 28%, #e0daf0 62%, #ae9cc9);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
-h1::after {
-  content: '';
-  display: inline-block;
-  width: .12em;
-  height: .12em;
-  margin-left: .06em;
-  transform: skewX(-12deg);
-  background: var(--accent);
-}
-
-.image-count {
-  color: var(--muted);
-  padding: 6px 0 5px 12px;
-  border-left: 2px solid #53633c;
-  white-space: nowrap;
+.collection {
+  position: relative;
+  width: min(1120px, calc(100% - clamp(32px, 10vw, 160px)));
+  margin: 0 auto;
 }
 
 .picture-frame {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  border: 1px solid #464a40;
-  border-radius: 9px;
-  background: #191c18;
+  background: var(--background);
 }
-
 .picture-frame.can-swipe { cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; }
 .picture-frame.is-dragging { cursor: grabbing; }
 
 .slide-track {
   display: flex;
   width: 100%;
-  aspect-ratio: 2.85;
+  aspect-ratio: 3.2;
   max-height: 51vh;
   transition: transform 320ms cubic-bezier(.22,.7,.25,1);
 }
@@ -259,24 +294,35 @@ h1::after {
   gap: 6px;
   min-height: 48%;
   padding: clamp(20px, 2.7vw, 40px);
-  background: linear-gradient(transparent, rgb(8 10 7 / 85%));
+  background: linear-gradient(transparent, rgb(8 7 15 / 90%));
   pointer-events: none;
 }
 
-.frame-number { font-size: 11px; }
-.frame-number::before { content: ''; width: 22px; height: 2px; background: currentColor; }
 .caption strong {
-  font: italic 800 clamp(28px, 3vw, 45px)/1 var(--display);
-  text-transform: uppercase;
-  letter-spacing: -.025em;
+  font: 600 clamp(28px, 3vw, 44px)/1.1 var(--display);
+  letter-spacing: -.035em;
 }
 
 .pagination {
-  margin-top: 16px;
+  padding: 14px 5px 5px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
   gap: clamp(8px, 1.15vw, 16px);
 }
+
+.rotation-controls { display: flex; justify-content: flex-end; }
+.rotation-toggle {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.rotation-toggle:hover { color: var(--accent); }
+.rotation-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 .thumbnail {
   min-width: 0;
@@ -292,15 +338,13 @@ h1::after {
   display: block;
   padding: 3px;
   border: 1px solid var(--line);
-  border-radius: 5px;
-  background: #191c18;
+  background: var(--background);
 }
 
 .thumbnail img {
   display: block;
   width: 100%;
   height: clamp(55px, 6vw, 88px);
-  border-radius: 2px;
   object-fit: cover;
   opacity: .73;
   transition: opacity 160ms ease;
@@ -327,12 +371,12 @@ h1::after {
   white-space: nowrap;
 }
 
-.empty-state { color: var(--muted); }
+.empty-state { text-align: center; color: var(--muted); }
 
 @media (max-width: 600px) {
-  .gallery { padding: 30px 16px; }
-  .gallery-heading { flex-wrap: wrap; }
-  .image-count { font-size: 10px; }
+  h1 { font-size: clamp(32px, 8.5vw, 46px); letter-spacing: .035em; }
+  .collection { width: calc(100% - 24px); }
+  .pagination { padding: 10px 2px 5px; }
   .slide-track { aspect-ratio: 1.3; max-height: none; }
   .pagination { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 13px; }
   .thumbnail img { height: clamp(50px, 12vw, 68px); }
