@@ -23,7 +23,8 @@ describe('App-Navigation', () => {
 
     expect(app.get('header h1').text()).toBe('Ergebnisse')
     expect(app.get('main').attributes('aria-label')).toBe('Ergebnisse')
-    expect(app.find('main h1').exists()).toBe(false)
+    expect(app.findAll('main table caption').map(caption => caption.text()))
+      .toEqual(['ZumWohltäter 23', 'DC Ruit'])
     expect(app.get('nav a[aria-current="page"]').attributes('href')).toBe('/ergebnisse')
     expect(app.get('.brand-name').attributes('href')).toBe('/')
     expect(app.get('nav a[href="/"]').text()).toBe('Übersicht')

@@ -5,6 +5,7 @@ import messages from './App.i18n.json'
 import SidebarNav from './components/SidebarNav.vue'
 import Topbar from './components/Topbar.vue'
 import PictureCarousel from './components/PictureCarousel.vue'
+import LeagueStandings from './components/LeagueStandings.vue'
 
 const { t } = useI18n({ useScope: 'local', messages })
 const sections = computed(() => [
@@ -79,6 +80,7 @@ onUnmounted(() => {
 
     <main class="workspace" :aria-label="activeSection.label">
       <PictureCarousel v-if="activeSection.id === 'uebersicht'" />
+      <LeagueStandings v-else-if="activeSection.id === 'ergebnisse'" />
     </main>
   </div>
 </template>
