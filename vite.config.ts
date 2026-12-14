@@ -6,6 +6,9 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 
 // https://vite.dev/config/
 export default defineConfig({
+  server: {
+    proxy: { '/auth': 'http://localhost:8080' },
+  },
   plugins: [
     vue(),
     vueDevTools(),

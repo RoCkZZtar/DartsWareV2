@@ -1,0 +1,13 @@
+{
+  "de": {
+    "login": "Login",
+    "username": "Benutzername",
+    "password": "Passwort",
+    "submit": "Anmelden",
+    "logout": "Abmelden",
+    "pending": "Bitte warten …",
+    "invalid": "Benutzername oder Passwort ist falsch.",
+    "unavailable": "Anmeldung nicht möglich. Bitte versuche es später erneut.",
+    "logoutFailed": "Abmeldung fehlgeschlagen. Bitte versuche es erneut."
+  }
+}
