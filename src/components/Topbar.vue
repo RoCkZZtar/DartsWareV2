@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import messages from './Topbar.i18n.json'
+import LoginDropdown from './LoginDropdown.vue'
 import dartMark from '../../assets/dart-mark.svg'
 
 const { t } = useI18n({ useScope: 'local', messages })
@@ -16,26 +17,25 @@ defineEmits<{ toggle: [] }>()
 
 <template>
   <header class="topbar">
-    <button
-      id="sidebar-toggle"
-      class="menu-toggle"
-      type="button"
-      aria-controls="sidebar-navigation"
-      :aria-expanded="expanded"
-      :aria-label="expanded ? t('collapseSidebar') : t('expandSidebar')"
-      @click="$emit('toggle')"
-    >
-      <span class="burger-icon" aria-hidden="true"><span></span><span></span><span></span></span>
-    </button>
+    <div class="navigation">
+      <button
+        id="sidebar-toggle"
+        class="menu-toggle"
+        type="button"
+        aria-controls="sidebar-navigation"
+        :aria-expanded="expanded"
+        :aria-label="expanded ? t('collapseSidebar') : t('expandSidebar')"
+        @click="$emit('toggle')"
+      >
+        <span class="burger-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+      <h1 v-if="!overview">{{ title }}</h1>
+    </div>
     <a class="brand-name" href="/" :aria-label="t('home')">
       <img class="dart-mark" :src="dartMark" alt="" aria-hidden="true" />
       <span>{{ t('brandPrefix') }}<b>{{ t('brandSuffix') }}</b></span>
     </a>
-    <div class="location">
-      <span class="location-mark" aria-hidden="true"></span>
-      <span v-if="overview">{{ title }}</span>
-      <h1 v-else>{{ title }}</h1>
-    </div>
+    <LoginDropdown />
   </header>
 </template>
 
@@ -95,30 +95,25 @@ defineEmits<{ toggle: [] }>()
   height: 36px;
 }
 
-.location {
-  margin-left: auto;
+.navigation {
   display: flex;
   align-items: center;
-  gap: 10px;
-  color: var(--muted);
-  font: 500 13px/1 var(--display);
 }
 
-.location h1 { margin: 0; font: inherit; }
-.location-mark {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 9px #b798fb80;
+.navigation h1 {
+  margin: 0;
+  color: var(--muted);
+  font: 500 13px/1.3 var(--display);
 }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 @media (max-width: 600px) {
-  .topbar { gap: 12px; }
-  .brand-name { font-size: 22px; gap: 6px; }
-  .dart-mark { width: 32px; height: 32px; }
-  .location { font-size: 12px; gap: 6px; }
+  .topbar { gap: 6px; }
+  .brand-name { font-size: 20px; gap: 4px; }
+  .dart-mark { width: 28px; height: 28px; }
+  .navigation:has(h1) + .brand-name span { display: none; }
+  .navigation h1 { font-size: 12px; }
+  .menu-toggle { flex-shrink: 0; }
 }
 </style>

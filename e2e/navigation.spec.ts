@@ -124,6 +124,8 @@ test('schließt das per Tastatur geöffnete Menü mit Escape und gibt den Fokus 
   await expect(navigation).toBeVisible()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Login' })).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(navigation.getByRole('link', { name: 'Übersicht' })).toBeFocused()
 
   await page.keyboard.press('Escape')
