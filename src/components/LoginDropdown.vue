@@ -2,7 +2,7 @@
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import messages from './LoginDropdown.i18n.json'
-import Badge from './Badge.vue'
+import RoleBadge from './RoleBadge.vue'
 
 const { t } = useI18n({ useScope: 'local', messages })
 const api = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? ''
@@ -115,7 +115,7 @@ async function submit() {
 
 <template>
   <div ref="root" class="account" @keydown.esc="onEscape">
-    <Badge :role="session?.role" />
+    <RoleBadge :role="session?.role" />
     <button
       ref="toggle"
       class="toggle"
