@@ -64,7 +64,6 @@ watch(() => props.activeSectionId, (id) => {
         </li>
       </ul>
     </nav>
-    <slot />
   </aside>
 </template>
 

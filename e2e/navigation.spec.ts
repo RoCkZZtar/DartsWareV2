@@ -1,19 +1,11 @@
 import { expect, test } from '@playwright/test'
 
-test('behält das gewählte Design beim Seitenwechsel und Neuladen', async ({ page }) => {
+test('zeigt auch mit alter Designauswahl das feste Layout', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('dartsruit-design', 'editorial'))
   await page.goto('/')
-  const menu = page.locator('#sidebar-toggle')
-  const design = page.getByRole('combobox', { name: 'Design', exact: true })
-  await menu.click()
-  await expect(design).toHaveValue('neo')
-  await design.selectOption('editorial')
-  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByText('Ergebnisse').click()
-  await page.reload()
-  await expect(page.locator('.layout')).not.toHaveClass(/neo/)
-  await menu.click()
-  await expect(design).toHaveValue('editorial')
-  await design.selectOption('neo')
-  await expect(page.locator('.layout')).toHaveClass(/neo/)
+  await expect(page.locator('.gallery-heading')).toHaveCSS('background-color', 'rgb(255, 218, 54)')
+  await page.locator('#sidebar-toggle').click()
+  await expect(page.locator('.sidebar').getByRole('combobox')).toHaveCount(0)
 })
 
 test('klappt das Teams-Untermenue per Tastatur auf und zu', async ({ page }) => {
