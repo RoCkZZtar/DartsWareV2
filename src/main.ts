@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import App from './App.vue'
+import './neo.css'
 import { createAppI18n } from './i18n'
 import messages from '../index.i18n.json'
 

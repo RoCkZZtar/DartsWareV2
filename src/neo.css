@@ -1,0 +1,151 @@
+.theme-choice {
+  display: grid;
+  gap: 6px;
+  margin: 0 16px 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+}
+
+.theme-choice select {
+  min-height: 44px;
+  padding: 6px 10px;
+  background: var(--tile-surface);
+  border: 1px solid var(--line);
+  color: inherit;
+  font: inherit;
+}
+
+.layout.neo {
+  --background: #fff9e9;
+  --tile-surface: #fffdf6;
+  --ink: #181711;
+  --line: var(--ink);
+  --muted: #48463e;
+  --accent: #263fab;
+  --yellow: #ffda36;
+  --blue: #afc4ff;
+  --orange: #ff885b;
+  --display: 'Arial Black', 'Segoe UI', sans-serif;
+  --edge: 3px solid var(--ink);
+  --shadow: 5px 5px 0 var(--ink);
+  color: var(--ink);
+  background: var(--background);
+}
+
+.layout.neo .topbar {
+  border-bottom: var(--edge);
+  background: var(--tile-surface);
+}
+
+.layout.neo .brand-name { font-weight: 900; text-transform: uppercase; }
+.layout.neo .dart-mark { filter: brightness(0); }
+.layout.neo .sidebar { border-right: var(--edge); }
+.layout.neo .navigation { gap: 10px; }
+.layout.neo .nav-link[aria-current='page'] { background: var(--yellow); color: var(--ink); }
+.layout.neo :is(.menu-toggle, .account .toggle, .rotation-toggle, .theme-choice select) {
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--tile-surface);
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.layout.neo .workspace {
+  background-color: var(--background);
+  background-image: radial-gradient(#bcb5a2 .8px, transparent .9px);
+  background-size: 12px 12px;
+}
+
+.layout.neo .collection {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  grid-template-areas: "title photo" "index thumbs";
+  gap: clamp(16px, 2vw, 28px);
+  align-items: start;
+}
+
+.layout.neo :is(.gallery-heading, .club-index, .picture-frame, .league, .creator fieldset, .overview, .account form) {
+  border: var(--edge);
+  border-radius: 0;
+  box-shadow: var(--shadow);
+}
+
+.layout.neo .gallery-heading {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  padding: clamp(16px, 2.8vw, 40px);
+  background: var(--yellow);
+}
+
+.layout.neo .rubric {
+  margin: 0;
+  padding: 5px 9px;
+  color: white;
+  background: var(--ink);
+  transform: rotate(-2deg);
+}
+
+.layout.neo .gallery-heading h1 {
+  font: 900 clamp(58px, 7.8vw, 116px)/.86 var(--display);
+  text-transform: uppercase;
+  max-width: 5ch;
+  letter-spacing: -.075em;
+}
+
+.layout.neo .picture-frame { width: 100%; aspect-ratio: 2; align-self: stretch; }
+.layout.neo .caption { display: block; min-height: 0; padding: 14px; background: none; }
+.layout.neo .caption strong {
+  display: inline-block;
+  padding: 5px 10px;
+  background: var(--blue);
+  color: var(--ink);
+  border: var(--edge);
+  font: 900 clamp(18px, 2vw, 30px)/1 var(--display);
+  text-transform: uppercase;
+}
+
+.layout.neo .club-index { background: var(--tile-surface); }
+.layout.neo .club-index h2 {
+  background: var(--orange);
+  margin: 0;
+  padding: 10px 16px;
+  font: 900 clamp(20px, 2.3vw, 32px)/1 var(--display);
+  text-transform: uppercase;
+}
+.layout.neo .club-index a { padding-inline: 16px; border-top: 2px solid var(--ink); }
+.layout.neo .club-index .results-link { background: var(--blue); color: var(--ink); }
+.layout.neo .club-index span { color: var(--ink); font-size: 22px; }
+.layout.neo .club-index a:hover { background: var(--yellow); }
+.layout.neo .pagination { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.layout.neo .thumbnail { border: 2px solid var(--ink); color: var(--ink); }
+.layout.neo .thumbnail[aria-current] { background: var(--yellow); box-shadow: 3px 3px 0 var(--ink); }
+.layout.neo .thumbnail-label { font: bold 13px/1.2 var(--mono); }
+
+.layout.neo :is(.standings h2, .creator h2) { font-weight: 900; text-transform: uppercase; }
+.layout.neo .league caption { background: var(--blue); color: var(--ink); font-weight: 900; }
+.layout.neo .league:nth-child(even) caption { background: var(--orange); }
+.layout.neo .league thead { background: var(--ink); }
+.layout.neo .league thead th { color: white; }
+.layout.neo .club-team { background: var(--yellow); color: var(--ink); }
+.layout.neo .creator legend { background: var(--blue); color: var(--ink); border: 2px solid; }
+.layout.neo :is(.creator, .account) :is(input, select, button, .teams label) { border-radius: 0; }
+.layout.neo :is(.creator, .account) button[type='submit'] { background: var(--ink); color: white; }
+.layout.neo :is(a, button, select, input):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 650px) {
+  .layout.neo .collection {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "photo" "thumbs" "index";
+  }
+  .layout.neo .gallery-heading h1 { max-width: none; font-size: clamp(42px, 11vw, 70px); }
+  .layout.neo .picture-frame { aspect-ratio: 1.65; }
+  .layout.neo .brand-name { font-size: 20px; }
+}

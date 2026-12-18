@@ -10,6 +10,17 @@ import ScheduleCreator from './components/ScheduleCreator.vue'
 import type { Session } from './api'
 
 const { t } = useI18n({ useScope: 'local', messages })
+const themeKey = 'dartsruit-design'
+const theme = ref('neo')
+try {
+  if (localStorage.getItem(themeKey) === 'editorial') theme.value = 'editorial'
+} catch { /* The design can still be selected for this page. */ }
+
+function selectTheme() {
+  try {
+    localStorage.setItem(themeKey, theme.value)
+  } catch { /* Storage is optional for the preview. */ }
+}
 const session = ref<Session | null>(null)
 const role = computed(() => session.value?.role)
 const teams = computed(() => [
@@ -67,7 +78,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="layout">
+  <div class="layout" :class="{ neo: theme === 'neo' }">
     <Topbar
       :title="activeSection.label"
       :overview="activeSection.id === 'uebersicht'"
@@ -80,7 +91,15 @@ onUnmounted(() => {
       :active-section-id="activeSection.id"
       :expanded="sidebarExpanded"
       @navigate="onNavigate"
-    />
+    >
+      <label class="theme-choice">
+        {{ t('design') }}
+        <select v-model="theme" @change="selectTheme">
+          <option value="neo">Neo-Brutalismus</option>
+          <option value="editorial">Sports Editorial</option>
+        </select>
+      </label>
+    </SidebarNav>
     <button
       v-if="sidebarExpanded"
       class="sidebar-backdrop"
@@ -162,3 +181,4 @@ body {
 }
 
 </style>
+
