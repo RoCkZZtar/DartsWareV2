@@ -3,11 +3,10 @@ import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import messages from './LoginDropdown.i18n.json'
 import RoleBadge from './RoleBadge.vue'
+import { api, type Session } from '../api'
 
 const { t } = useI18n({ useScope: 'local', messages })
-const api = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? ''
 const storageKey = 'dartsruit.session'
-type Session = { username: string, accessToken: string, expiresAt: number, role?: string }
 
 function readSession(): Session | null {
   try {
@@ -21,7 +20,9 @@ function readSession(): Session | null {
 }
 
 const session = ref(readSession())
+const emit = defineEmits<{ 'session-change': [session: Session | null] }>()
 watch(session, (value, _, onCleanup) => {
+  emit('session-change', value)
   try {
     if (value) sessionStorage.setItem(storageKey, JSON.stringify(value))
     else sessionStorage.removeItem(storageKey)
@@ -181,6 +182,7 @@ button:disabled { opacity: .7; cursor: wait; }
 
 .toggle {
   display: flex;
+  min-width: 0;
   max-width: 100%;
   align-items: center;
   gap: 10px;

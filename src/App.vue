@@ -6,8 +6,12 @@ import SidebarNav from './components/SidebarNav.vue'
 import Topbar from './components/Topbar.vue'
 import PictureCarousel from './components/PictureCarousel.vue'
 import LeagueStandings from './components/LeagueStandings.vue'
+import ScheduleCreator from './components/ScheduleCreator.vue'
+import type { Session } from './api'
 
 const { t } = useI18n({ useScope: 'local', messages })
+const session = ref<Session | null>(null)
+const role = computed(() => session.value?.role)
 const sections = computed(() => [
   { id: 'uebersicht', label: t('sections.uebersicht'), href: '/', children: [] },
   { id: 'teams', label: t('sections.teams'), children: [
@@ -15,7 +19,12 @@ const sections = computed(() => [
     { id: 'dc-ruit', label: t('sections.dcRuit') },
   ] },
   { id: 'ergebnisse', label: t('sections.ergebnisse'), href: '/ergebnisse', children: [] },
-] as const)
+  ...(role.value === 'ADMIN' || role.value === 'HAUPTADMIN' ? [
+    { id: 'admin', label: t('sections.admin'), href: '/#admin', children: role.value === 'HAUPTADMIN' ? [
+      { id: 'liga-erstellen', label: t('sections.ligaErstellen') },
+    ] : [] },
+  ] : []),
+])
 
 function currentSectionId() {
   return window.location.pathname.replace(/\/$/, '') === '/ergebnisse'
@@ -26,7 +35,7 @@ function currentSectionId() {
 const fragment = ref(currentSectionId())
 const activeSection = computed(() => sections.value
   .flatMap(section => [section, ...section.children])
-  .find(({ id }) => id === fragment.value) ?? sections.value[0])
+  .find(({ id }) => id === fragment.value) ?? sections.value[0]!)
 const sidebarExpanded = ref(false)
 
 function syncFragment() {
@@ -42,8 +51,8 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && sidebarExpanded.value) closeSidebar()
 }
 
-function onNavigate() {
-  if (window.matchMedia('(max-width: 600px)').matches) closeSidebar()
+function onNavigate(id: string) {
+  if (id === 'liga-erstellen' || window.matchMedia('(max-width: 600px)').matches) closeSidebar()
 }
 
 onMounted(() => {
@@ -63,6 +72,7 @@ onUnmounted(() => {
       :overview="activeSection.id === 'uebersicht'"
       :expanded="sidebarExpanded"
       @toggle="sidebarExpanded = !sidebarExpanded"
+      @session-change="session = $event"
     />
     <SidebarNav
       :sections="sections"
@@ -81,6 +91,10 @@ onUnmounted(() => {
     <main class="workspace" :aria-label="activeSection.label">
       <PictureCarousel v-if="activeSection.id === 'uebersicht'" />
       <LeagueStandings v-else-if="activeSection.id === 'ergebnisse'" />
+      <ScheduleCreator
+        v-else-if="activeSection.id === 'liga-erstellen' && session?.role === 'HAUPTADMIN'"
+        :access-token="session.accessToken"
+      />
     </main>
   </div>
 </template>

@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import messages from './Topbar.i18n.json'
 import LoginDropdown from './LoginDropdown.vue'
+import type { Session } from '../api'
 import dartMark from '../../assets/dart-mark.svg'
 
 const { t } = useI18n({ useScope: 'local', messages })
@@ -12,7 +13,7 @@ defineProps<{
   expanded: boolean
 }>()
 
-defineEmits<{ toggle: [] }>()
+defineEmits<{ toggle: [], 'session-change': [session: Session | null] }>()
 </script>
 
 <template>
@@ -35,7 +36,7 @@ defineEmits<{ toggle: [] }>()
       <img class="dart-mark" :src="dartMark" alt="" aria-hidden="true" />
       <span>{{ t('brandPrefix') }}<b>{{ t('brandSuffix') }}</b></span>
     </a>
-    <LoginDropdown />
+    <LoginDropdown @session-change="$emit('session-change', $event)" />
   </header>
 </template>
 
@@ -115,5 +116,10 @@ defineEmits<{ toggle: [] }>()
   .navigation:has(h1) + .brand-name span { display: none; }
   .navigation h1 { font-size: 12px; }
   .menu-toggle { flex-shrink: 0; }
+}
+
+@media (max-width: 380px) {
+  .topbar:has(h1) { grid-template-columns: auto auto minmax(0, 1fr); padding-inline: 8px; }
+  .navigation h1 { max-width: 62px; overflow-wrap: anywhere; }
 }
 </style>

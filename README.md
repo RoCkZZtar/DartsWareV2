@@ -35,6 +35,15 @@ npm install
 npm run dev
 ```
 
+### Backend API
+
+During development, Vite forwards the documented API routes to
+`http://localhost:8080`. The Vercel deployment forwards them to
+`https://darts-backend-production-34799eb0.up.railway.app`. Requests use the
+frontend origin, so the browser does not need cross-origin access to the backend.
+`VITE_API_BASE_URL`, if set, overrides the relative URL used for login and scheduling; leave
+it unset to use these proxies. Other hosting platforms need equivalent API rewrites.
+
 ### Type-Check, Compile and Minify for Production
 
 ```sh
