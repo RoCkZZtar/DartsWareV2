@@ -10,7 +10,7 @@ const props = defineProps<{
   activeSectionId: string
   expanded: boolean
 }>()
-defineEmits<{ navigate: [] }>()
+defineEmits<{ navigate: [id: string] }>()
 
 const openSectionId = ref('')
 watch(() => props.activeSectionId, (id) => {
@@ -41,7 +41,7 @@ watch(() => props.activeSectionId, (id) => {
             class="nav-link"
             :href="section.href ?? `/#${section.id}`"
             :aria-current="section.id === activeSectionId ? 'page' : undefined"
-            @click="$emit('navigate')"
+            @click="$emit('navigate', section.id)"
           >
             <span class="nav-icon" :class="`icon-${section.id}`" aria-hidden="true"></span>
             <span class="nav-label">{{ section.label }}</span>
@@ -57,7 +57,7 @@ watch(() => props.activeSectionId, (id) => {
                 class="nav-link"
                 :href="`/#${child.id}`"
                 :aria-current="child.id === activeSectionId ? 'page' : undefined"
-                @click="$emit('navigate')"
+                @click="$emit('navigate', child.id)"
               >{{ child.label }}</a>
             </li>
           </ul>
