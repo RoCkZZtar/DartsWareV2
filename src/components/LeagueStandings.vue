@@ -3,14 +3,16 @@ import { useI18n } from 'vue-i18n'
 import leagues from '../data/league-standings.json'
 import messages from './LeagueStandings.i18n.json'
 
+const props = defineProps<{ team?: string }>()
 const { t } = useI18n({ useScope: 'local', messages })
 </script>
 
 <template>
   <div class="standings">
+    <h2>{{ t('title') }}</h2>
     <p id="standings-sample-data" class="sample-note">{{ t('sampleData') }}</p>
     <div class="league-grid">
-      <div v-for="league in leagues" :key="league.team" class="league">
+      <div v-for="league in leagues.filter(item => !props.team || props.team === item.team)" :key="league.team" class="league">
         <table aria-describedby="standings-sample-data">
           <caption>{{ league.team }}</caption>
           <thead>
@@ -47,6 +49,8 @@ const { t } = useI18n({ useScope: 'local', messages })
   margin: clamp(24px, 5vw, 64px) auto;
 }
 
+h2 { margin: 0 0 8px; font: bold clamp(38px, 6vw, 72px)/1 var(--display); letter-spacing: -.05em; }
+
 .sample-note {
   margin: 0 0 12px;
   color: var(--muted);
@@ -60,7 +64,11 @@ const { t } = useI18n({ useScope: 'local', messages })
 }
 
 .league {
-  background: #11111b;
+  min-width: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--tile-radius);
+  background: var(--tile-surface);
 }
 
 table {
@@ -70,10 +78,14 @@ table {
 }
 
 caption {
+  background: #25251f;
+  color: var(--background);
   padding: 18px clamp(10px, 2vw, 22px);
   font: 650 clamp(20px, 2.8vw, 26px)/1.2 var(--display);
   text-align: start;
 }
+
+tbody tr { border-top: 1px solid var(--line); }
 
 th,
 td {
@@ -106,7 +118,7 @@ td {
 }
 
 .club-team {
-  background: #282235;
+  background: #f5e4d9;
   color: var(--accent);
 }
 

@@ -52,7 +52,7 @@ defineEmits<{ toggle: [], 'session-change': [session: Session | null] }>()
   gap: 18px;
   min-width: 0;
   padding-inline: clamp(14px, 4vw, 68px);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 3px double currentColor;
   background: var(--background);
 }
 
@@ -66,7 +66,7 @@ defineEmits<{ toggle: [], 'session-change': [session: Session | null] }>()
   height: 44px;
   border: 0;
   background: transparent;
-  color: #e7e5ef;
+  color: inherit;
   cursor: pointer;
 }
 
@@ -83,7 +83,7 @@ defineEmits<{ toggle: [], 'session-change': [session: Session | null] }>()
   align-items: center;
   gap: 10px;
   color: inherit;
-  font: 650 23px/1 var(--display);
+  font: bold 30px/1 var(--display);
   letter-spacing: -.055em;
   text-decoration: none;
 }
@@ -111,7 +111,7 @@ defineEmits<{ toggle: [], 'session-change': [session: Session | null] }>()
 
 @media (max-width: 600px) {
   .topbar { gap: 6px; }
-  .brand-name { font-size: 20px; gap: 4px; }
+  .brand-name { font-size: 24px; gap: 4px; }
   .dart-mark { width: 28px; height: 28px; }
   .navigation:has(h1) + .brand-name span { display: none; }
   .navigation h1 { font-size: 12px; }

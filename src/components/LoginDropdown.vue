@@ -215,15 +215,15 @@ form {
   overflow: auto;
   padding: 20px;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #14141f;
-  box-shadow: 0 14px 40px #0008;
+  border-radius: 2px;
+  background: var(--background);
+  box-shadow: 0 8px 22px #25251f24;
 }
 
 label { display: grid; gap: 6px; min-width: 0; }
 input { width: 100%; min-width: 0; background: var(--background); font-size: 16px; }
 p { margin: 0; overflow-wrap: anywhere; }
-[role="alert"] { color: #ffabaa; }
+[role="alert"] { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 @media (max-width: 600px) {

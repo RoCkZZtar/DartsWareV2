@@ -90,14 +90,14 @@ watch([expanded, retry], async ([id], _, onCleanup) => {
 </template>
 
 <style scoped>
-.overview { margin-top: 40px; }
+.overview { margin-top: 32px; border-radius: var(--tile-radius); background: var(--tile-surface); padding: clamp(12px, 2vw, 24px); overflow-x: auto; }
 h3 { font: 600 20px/1.35 var(--display); }
 p, span { color: var(--muted); }
 table { width: 100%; border-collapse: collapse; line-height: 1.5; text-align: left; }
 th, td { padding: 12px; border-bottom: 1px solid var(--line); }
-thead { background: #14141f; color: var(--muted); }
+thead { background: var(--tile-surface); color: var(--muted); }
 th[scope="row"] { color: var(--accent); }
-table table { table-layout: fixed; background: #10101a; }
+table table { table-layout: fixed; background: var(--background); }
 button {
   min-height: 44px;
   padding: 0;

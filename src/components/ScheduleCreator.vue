@@ -222,16 +222,17 @@ async function submit() {
 
 h2 { font: 650 clamp(25px, 4vw, 34px)/1.2 var(--display); margin: 0 0 24px; }
 p { color: var(--muted); line-height: 1.5; margin: 0 0 16px; }
-[role="alert"] { color: #ffabaa; }
+[role="alert"] { color: var(--accent); }
 fieldset {
   min-width: 0;
   border: 0;
-  border-top: 1px solid var(--line);
+  border-radius: var(--tile-radius);
+  background: var(--tile-surface);
   margin: 0 0 24px;
-  padding: 16px 0 0;
+  padding: clamp(14px, 3vw, 26px);
 }
 
-legend { padding: 0 14px 0 0; font: 600 19px var(--display); }
+legend { padding: 5px 14px; border-radius: 0; background: var(--accent); color: white; font: 600 18px var(--display); }
 fieldset p { margin: 14px 0 0; }
 .fields, .teams {
   display: grid;
@@ -248,7 +249,7 @@ button, select, input:not([type="checkbox"]), .teams label {
   border-radius: 9px;
   color: inherit;
   font: inherit;
-  background: #14141f;
+  background: var(--background);
 }
 
 .teams { grid-template-columns: repeat(auto-fill, minmax(min(225px, 100%), 1fr)); }
@@ -256,7 +257,7 @@ button, select, input:not([type="checkbox"]), .teams label {
 .teams label:has(input[disabled]) { color: var(--muted); background: transparent; cursor: not-allowed; }
 .teams small { display: block; margin-top: 4px; }
 .success { margin-top: 16px; color: var(--accent); }
-.teams label:has(:checked) { border-color: var(--accent); background: #282235; }
+.teams label:has(:checked) { border-color: var(--accent); background: #f5e4d9; }
 input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
 button { background: var(--accent); color: var(--background); font-weight: 650; cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }

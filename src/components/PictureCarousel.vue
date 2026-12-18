@@ -3,19 +3,25 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import messages from './PictureCarousel.i18n.json'
 
+defineProps<{ teams?: { id: string; label: string }[] }>()
 const { t, te } = useI18n({ useScope: 'local', messages })
 
-const imageFiles = import.meta.glob<string>('../../assets/main/*.{jpg,jpeg,png,webp,avif}', {
+const imageFiles = import.meta.glob<string>([
+  '../../assets/main/*.{jpg,jpeg,png,webp,avif}',
+  '!../../assets/main/bild[1-5].jpg',
+], {
   eager: true,
   query: '?url',
   import: 'default',
 })
 const images = Object.entries(imageFiles)
   .sort(([a], [b]) => a.localeCompare(b, 'de', { numeric: true }))
-  .map(([path, src], index) => ({
-    path, src, number: index + 1,
-    titleKey: 'titles.' + path.slice(path.lastIndexOf('/') + 1, path.lastIndexOf('.')),
-  }))
+  .flatMap(([path, src]) => {
+    const name = path.slice(path.lastIndexOf('/') + 1, path.lastIndexOf('.'))
+    const views = name === 'am-board' ? [name, 'bull', 'flight'] : [name]
+    return views.map(view => ({ path, src, view, titleKey: 'titles.' + view }))
+  })
+  .map((image, index) => ({ ...image, number: index + 1 }))
 const canSwipe = images.length > 1
 const firstPosition = canSwipe ? 1 : 0
 const slides = canSwipe ? [...images.slice(-1), ...images, images[0]!] : images
@@ -159,10 +165,6 @@ function imageTitle(image: typeof images[number]) {
     :aria-roledescription="t('carousel')"
     @keydown="onKeydown"
   >
-    <header class="gallery-heading">
-      <h1 id="gallery-title">{{ t('title') }}</h1>
-    </header>
-
     <div
       v-if="images.length"
       ref="collection"
@@ -172,6 +174,17 @@ function imageTitle(image: typeof images[number]) {
       @focusin="focused = true"
       @focusout="onFocusOut"
     >
+      <header class="gallery-heading">
+        <p class="rubric">{{ t('local') }}</p>
+        <h1 id="gallery-title">{{ t('title') }}</h1>
+      </header>
+      <aside class="club-index">
+        <h2>{{ t('teams') }}</h2>
+        <a v-for="team in teams" :key="team.id" :href="'/#' + team.id">
+          {{ team.label }} <span aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="results-link" href="/ergebnisse">{{ t('tables') }} <span aria-hidden="true">&rarr;</span></a>
+      </aside>
       <div
         class="picture-frame"
         :class="{ 'can-swipe': canSwipe, 'is-dragging': isDragging }"
@@ -195,7 +208,7 @@ function imageTitle(image: typeof images[number]) {
             class="slide"
             :aria-hidden="index !== position"
           >
-            <img class="main-image" :class="{ 'board-image': image.titleKey === 'titles.am-board' }"
+            <img class="main-image" :class="image.view"
               :src="image.src" :alt="t('imageAlt', { number: image.number })" draggable="false" />
             <div class="caption">
               <strong>{{ imageTitle(image) }}</strong>
@@ -216,68 +229,63 @@ function imageTitle(image: typeof images[number]) {
       <nav v-if="canSwipe" class="pagination" :aria-label="t('selectImage')">
         <button
           v-for="(image, index) in images"
-          :key="image.path"
+          :key="image.titleKey"
           type="button"
           class="thumbnail"
           :aria-label="t('showImage', { number: index + 1 })"
           :aria-current="index === activeIndex ? 'true' : undefined"
           @click="selectImage(index)"
         >
-          <span class="thumbnail-image"><img :src="image.src" alt="" draggable="false" /></span>
+          <span class="thumbnail-image"><img :class="image.view" :src="image.src" alt="" draggable="false" /></span>
           <span class="thumbnail-label">{{ imageTitle(image) }}</span>
         </button>
       </nav>
       <p class="sr-only" role="status" :aria-live="rotating ? 'off' : 'polite'" aria-atomic="true">{{ t('status', { number: activeIndex + 1, count: images.length }) }}</p>
     </div>
-    <p v-else class="empty-state">{{ t('empty') }}</p>
+    <div v-else class="empty-state"><h1 id="gallery-title">{{ t('title') }}</h1>{{ t('empty') }}</div>
   </section>
 </template>
 
 <style scoped>
 .gallery {
-  padding-bottom: clamp(32px, 5vw, 72px);
-}
-
-.gallery-heading {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 20px;
-  padding: clamp(36px, 5vw, 64px) 16px;
-  text-align: center;
-}
-
-h1 {
-  margin: 0;
-  font: 650 clamp(42px, 5.3vw, 84px)/1.12 var(--display);
-  text-transform: uppercase;
-  letter-spacing: .055em;
-  color: #f3edff;
-  background: linear-gradient(175deg, white 28%, #e0daf0 62%, #ae9cc9);
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  width: min(1200px, calc(100% - clamp(24px, 7vw, 112px)));
+  margin: clamp(20px, 4vw, 50px) auto;
 }
 
 .collection {
-  position: relative;
-  width: min(1120px, calc(100% - clamp(32px, 10vw, 160px)));
-  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(190px, 1fr);
+  grid-template-areas: "title title" "photo index" "thumbs index";
+  gap: 16px clamp(20px, 3vw, 44px);
 }
 
+.gallery-heading { grid-area: title; border-bottom: 2px solid currentColor; padding-bottom: 16px; }
+.rubric { color: var(--accent); margin: 0 0 6px; font: bold 13px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .12em; }
+h1 { margin: 0; font: bold italic clamp(60px, 8vw, 114px)/.95 var(--display); letter-spacing: -.065em; }
+.club-index { grid-area: index; align-self: start; border-top: 5px solid var(--accent); }
+.club-index h2 { font: bold clamp(24px, 3vw, 38px)/1.1 var(--display); margin: 16px 0; }
+.club-index a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; border-top: 1px solid var(--line); color: inherit; text-decoration: none; font-weight: 600; }
+.club-index span, .club-index .results-link { color: var(--accent); }
+.club-index a:hover { text-decoration: underline; }
+.club-index a:focus-visible { outline: 2px solid var(--accent); }
 .picture-frame {
+  grid-area: photo;
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  background: var(--background);
+  min-width: 0;
+  aspect-ratio: 2.45;
+  background: var(--tile-surface);
 }
 .picture-frame.can-swipe { cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; }
 .picture-frame.is-dragging { cursor: grabbing; }
 
 .slide-track {
+  position: absolute;
+  inset: 0;
   display: flex;
   width: 100%;
-  aspect-ratio: 3.2;
-  max-height: 51vh;
+  height: 100%;
   transition: transform 320ms cubic-bezier(.22,.7,.25,1);
 }
 
@@ -285,7 +293,9 @@ h1 {
 .slide { flex: 0 0 100%; position: relative; min-width: 0; overflow: hidden; }
 
 .main-image { display: block; width: 100%; height: 100%; object-fit: contain; }
-.board-image { object-fit: cover; object-position: 64% center; }
+.main-image:is(.am-board, .bull, .flight) { object-fit: cover; }
+img.bull { object-position: left bottom; transform: scale(2.4); transform-origin: 12% 90%; }
+img.flight { object-position: right top; transform: scale(2); transform-origin: 94% 16%; }
 .caption {
   position: absolute;
   inset: auto 0 0;
@@ -296,6 +306,7 @@ h1 {
   padding: clamp(20px, 2.7vw, 40px);
   background: linear-gradient(transparent, rgb(8 7 15 / 90%));
   pointer-events: none;
+  color: white;
 }
 
 .caption strong {
@@ -304,13 +315,15 @@ h1 {
 }
 
 .pagination {
-  padding: 14px 5px 5px;
+  grid-area: thumbs;
+  padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
   gap: clamp(8px, 1.15vw, 16px);
 }
 
-.rotation-controls { display: flex; justify-content: flex-end; }
+.rotation-controls { grid-area: photo; align-self: start; justify-self: end; margin: 14px; z-index: 1; }
+.rotation-controls button { border-radius: 2px; background: #201f1be6; color: white; padding-inline: 16px; }
 .rotation-toggle {
   min-height: 44px;
   padding: 8px 10px;
@@ -321,7 +334,7 @@ h1 {
   font-size: 12px;
   cursor: pointer;
 }
-.rotation-toggle:hover { color: var(--accent); }
+.rotation-toggle:hover { text-decoration: underline; }
 .rotation-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 .thumbnail {
@@ -329,15 +342,18 @@ h1 {
   padding: 0;
   border: 0;
   color: var(--muted);
-  background: transparent;
+  background: var(--tile-surface);
+  border-radius: 0;
+  overflow: hidden;
   text-align: left;
   cursor: pointer;
 }
 
 .thumbnail-image {
+  overflow: hidden;
   display: block;
-  padding: 3px;
-  border: 1px solid var(--line);
+  padding: 0;
+  border-bottom: 2px solid var(--line);
   background: var(--background);
 }
 
@@ -352,7 +368,7 @@ h1 {
 
 .thumbnail-label {
   display: block;
-  padding: 7px 2px 0;
+  padding: 9px 12px 12px;
   font-size: 12px;
   font-weight: 600;
 }
@@ -374,11 +390,12 @@ h1 {
 .empty-state { text-align: center; color: var(--muted); }
 
 @media (max-width: 600px) {
-  h1 { font-size: clamp(32px, 8.5vw, 46px); letter-spacing: .035em; }
-  .collection { width: calc(100% - 24px); }
-  .pagination { padding: 10px 2px 5px; }
-  .slide-track { aspect-ratio: 1.3; max-height: none; }
-  .pagination { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 13px; }
+  .collection {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "photo" "thumbs" "index";
+  }
+  .picture-frame { aspect-ratio: 1.4; min-height: 0; }
+  .pagination { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .thumbnail img { height: clamp(50px, 12vw, 68px); }
   .thumbnail-label { font-size: 11px; }
 }
