@@ -2,8 +2,11 @@
   "rewrites": [
     { "source": "/auth/:path*", "destination": "https://darts-backend-production-34799eb0.up.railway.app/auth/:path*" },
     { "source": "/users/:path*", "destination": "https://darts-backend-production-34799eb0.up.railway.app/users/:path*" },
+    { "source": "/teams", "destination": "https://darts-backend-production-34799eb0.up.railway.app/teams" },
     { "source": "/teams/:path*", "destination": "https://darts-backend-production-34799eb0.up.railway.app/teams/:path*" },
+    { "source": "/ligen", "destination": "https://darts-backend-production-34799eb0.up.railway.app/ligen" },
     { "source": "/ligen/:path*", "destination": "https://darts-backend-production-34799eb0.up.railway.app/ligen/:path*" },
+    { "source": "/staffeln", "destination": "https://darts-backend-production-34799eb0.up.railway.app/staffeln" },
     { "source": "/staffeln/:path*", "destination": "https://darts-backend-production-34799eb0.up.railway.app/staffeln/:path*" },
     { "source": "/spiele/:path*", "destination": "https://darts-backend-production-34799eb0.up.railway.app/spiele/:path*" },
     { "source": "/ping", "destination": "https://darts-backend-production-34799eb0.up.railway.app/ping" },
