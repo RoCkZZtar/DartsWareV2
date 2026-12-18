@@ -1,11 +1,20 @@
 import { expect, test } from '@playwright/test'
 
+test('zeigt auch mit alter Designauswahl das feste Layout', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('dartsruit-design', 'editorial'))
+  await page.goto('/')
+  await expect(page.locator('.gallery-heading')).toHaveCSS('background-color', 'rgb(255, 218, 54)')
+  await page.locator('#sidebar-toggle').click()
+  await expect(page.locator('.sidebar').getByRole('combobox')).toHaveCount(0)
+})
+
 test('klappt das Teams-Untermenue per Tastatur auf und zu', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Sidebar aufklappen' }).click()
   const teams = page.getByRole('button', { name: 'Teams', exact: true })
-  const firstTeam = page.getByRole('link', { name: 'ZumWohltäter 23' })
-  const secondTeam = page.getByRole('link', { name: 'DC Ruit' })
+  const menu = page.getByRole('navigation', { name: 'Hauptnavigation' })
+  const firstTeam = menu.getByRole('link', { name: 'ZumWohltäter 23' })
+  const secondTeam = menu.getByRole('link', { name: 'DC Ruit' })
   await expect(firstTeam).toBeHidden()
   await teams.focus()
   await page.keyboard.press('Enter')

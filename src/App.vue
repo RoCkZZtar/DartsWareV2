@@ -12,12 +12,13 @@ import type { Session } from './api'
 const { t } = useI18n({ useScope: 'local', messages })
 const session = ref<Session | null>(null)
 const role = computed(() => session.value?.role)
+const teams = computed(() => [
+  { id: 'zumwohltaeter-23', label: t('sections.zumwohltaeter23') },
+  { id: 'dc-ruit', label: t('sections.dcRuit') },
+])
 const sections = computed(() => [
   { id: 'uebersicht', label: t('sections.uebersicht'), href: '/', children: [] },
-  { id: 'teams', label: t('sections.teams'), children: [
-    { id: 'zumwohltaeter-23', label: t('sections.zumwohltaeter23') },
-    { id: 'dc-ruit', label: t('sections.dcRuit') },
-  ] },
+  { id: 'teams', label: t('sections.teams'), children: teams.value },
   { id: 'ergebnisse', label: t('sections.ergebnisse'), href: '/ergebnisse', children: [] },
   ...(role.value === 'ADMIN' || role.value === 'HAUPTADMIN' ? [
     { id: 'admin', label: t('sections.admin'), href: '/#admin', children: role.value === 'HAUPTADMIN' ? [
@@ -66,7 +67,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="layout">
+  <div class="layout neo">
     <Topbar
       :title="activeSection.label"
       :overview="activeSection.id === 'uebersicht'"
@@ -89,8 +90,9 @@ onUnmounted(() => {
     ></button>
 
     <main class="workspace" :aria-label="activeSection.label">
-      <PictureCarousel v-if="activeSection.id === 'uebersicht'" />
+      <PictureCarousel :teams="teams" v-if="activeSection.id === 'uebersicht'" />
       <LeagueStandings v-else-if="activeSection.id === 'ergebnisse'" />
+      <LeagueStandings v-else-if="teams.some(team => team.id === activeSection.id)" :team="activeSection.label" />
       <ScheduleCreator
         v-else-if="activeSection.id === 'liga-erstellen' && session?.role === 'HAUPTADMIN'"
         :access-token="session.accessToken"
@@ -101,15 +103,23 @@ onUnmounted(() => {
 
 <style>
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  color: #f5f3ff;
+  --background: #fff9e9;
+  --tile-surface: #fffdf6;
+  --ink: #181711;
+  --line: var(--ink);
+  --muted: #48463e;
+  --accent: #263fab;
+  --yellow: #ffda36;
+  --blue: #afc4ff;
+  --orange: #ff885b;
+  --display: 'Arial Black', 'Segoe UI', sans-serif;
+  --edge: 3px solid var(--ink);
+  --shadow: 5px 5px 0 var(--ink);
+  color: var(--ink);
   background: var(--background);
-  --background: #080910;
-  --accent: #c8b7ff;
-  --line: #353442;
-  --muted: #b3b0c2;
-  --display: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+  --tile-radius: 0px;
   --mono: 'IBM Plex Mono', Consolas, monospace;
   --topbar-height: 70px;
 }
@@ -158,3 +168,4 @@ body {
 }
 
 </style>
+

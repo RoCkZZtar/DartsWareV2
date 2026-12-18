@@ -73,6 +73,7 @@ watch(() => props.activeSectionId, (id) => {
   inset: var(--topbar-height) auto 0 0;
   z-index: 20;
   width: 252px;
+  border-right: 1px solid var(--line);
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--background);
@@ -107,8 +108,8 @@ watch(() => props.activeSectionId, (id) => {
 }
 
 .nav-link[aria-current='page'] {
-  border-color: #534663;
-  background: #282235;
+  border-color: var(--line);
+  background: #f5e4d9;
   color: var(--accent);
 }
 
@@ -149,14 +150,14 @@ watch(() => props.activeSectionId, (id) => {
 
 @media (hover: hover) {
   .nav-link:hover {
-    border-color: #464054;
-    background: #211f2a;
+    border-color: var(--line);
+    background: var(--tile-surface);
     color: var(--accent);
   }
 
   .nav-link[aria-current='page']:hover {
-    border-color: #71618b;
-    background: #30283f;
+    border-color: var(--accent);
+    background: #f5e4d9;
   }
 }
 

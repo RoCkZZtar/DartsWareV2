@@ -5,17 +5,18 @@
     "resumeRotation": "Bildwechsel fortsetzen",
     "titles": {
       "am-board": "Am Board",
-      "bild1": "Marktanalyse",
-      "bild2": "Fjordblick",
-      "bild3": "Börsenparkett",
-      "bild4": "Junge Füchse",
-      "bild5": "Gänseblümchen"
+      "bull": "Das Bull",
+      "flight": "Der Flight"
     },
     "title": "Zum Wohl",
+    "results": "Ergebnisse",
     "imageAlt": "DartsRuit – Bild {number}",
     "selectImage": "Bild auswählen",
     "showImage": "Bild {number} anzeigen",
     "status": "Bild {number} von {count}",
-    "empty": "Noch keine Bilder vorhanden."
+    "empty": "Noch keine Bilder vorhanden.",
+    "local": "Darts in Ruit",
+    "teams": "Unsere Teams",
+    "tables": "Zu den Ergebnissen"
   }
 }
