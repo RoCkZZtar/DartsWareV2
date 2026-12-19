@@ -69,8 +69,10 @@ export function createSchedule(staffelId: number, teamIds: number[], token: stri
 
 export const loadTeams = (signal: AbortSignal) => request<Team[]>('/teams', signal)
 
-export function createTeam(name: string, token: string, signal: AbortSignal) {
-  return request<Team>('/teams', signal, { token, method: 'PUT', body: { name } })
+type TeamInput = { name: string, plz: string, ort: string, strasse: string, hausnummer: string }
+
+export function createTeam(team: TeamInput, token: string, signal: AbortSignal) {
+  return request<Team>('/teams', signal, { token, method: 'PUT', body: team })
 }
 
 export function loadPlayers(id: number, token: string, signal: AbortSignal) {
