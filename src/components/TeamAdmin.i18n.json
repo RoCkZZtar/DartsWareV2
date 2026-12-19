@@ -1,0 +1,21 @@
+{
+  "de": {
+    "title": "Teams",
+    "add": "Hinzufügen",
+    "team": "Teamname",
+    "save": "Team anlegen",
+    "cancel": "Abbrechen",
+    "empty": "Noch keine Teams vorhanden. Lege mit „Hinzufügen“ das erste Team an.",
+    "select": "Team auswählen",
+    "choose": "Bitte wählen",
+    "roster": "Kader",
+    "player": "Spielername",
+    "addPlayer": "Spieler hinzufügen",
+    "noPlayers": "Dieses Team hat noch keine Spieler.",
+    "duplicate": "Dieser Name ist im Team bereits vorhanden.",
+    "denied": "Kein Zugriff. Bitte melde dich erneut als Admin an.",
+    "failed": "Die Anfrage ist fehlgeschlagen. Bitte versuche es erneut.",
+    "retry": "Erneut versuchen",
+    "loading": "Bitte warten …"
+  }
+}

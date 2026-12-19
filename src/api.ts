@@ -15,13 +15,13 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, signal: AbortSignal, post?: { token: string, body: object }): Promise<T> {
+async function request<T>(path: string, signal: AbortSignal, options?: { token: string, body?: object, method?: 'PUT' | 'POST' }): Promise<T> {
   const response = await fetch(api + path, {
     signal,
-    ...(post && {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${post.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(post.body),
+    ...(options && {
+      method: options.method ?? (options.body ? 'POST' : 'GET'),
+      headers: { Authorization: `Bearer ${options.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(options.body),
     }),
   })
   if (!response.ok) throw new ApiError(response.status)
@@ -65,4 +65,18 @@ export function getSchedule(staffelId: number, signal: AbortSignal) {
 
 export function createSchedule(staffelId: number, teamIds: number[], token: string, signal: AbortSignal) {
   return request<Spiel[]>(`/staffeln/${staffelId}/spielplan`, signal, { token, body: { teamIds } })
+}
+
+export const loadTeams = (signal: AbortSignal) => request<Team[]>('/teams', signal)
+
+export function createTeam(name: string, token: string, signal: AbortSignal) {
+  return request<Team>('/teams', signal, { token, method: 'PUT', body: { name } })
+}
+
+export function loadPlayers(id: number, token: string, signal: AbortSignal) {
+  return request<string[]>(`/teams/${id}/spieler`, signal, { token })
+}
+
+export function addPlayer(id: number, name: string, token: string, signal: AbortSignal) {
+  return request<string[]>(`/teams/${id}/spieler`, signal, { token, body: { name } })
 }

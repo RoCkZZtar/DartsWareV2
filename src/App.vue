@@ -6,6 +6,7 @@ import SidebarNav from './components/SidebarNav.vue'
 import Topbar from './components/Topbar.vue'
 import PictureCarousel from './components/PictureCarousel.vue'
 import LeagueStandings from './components/LeagueStandings.vue'
+import TeamAdmin from './components/TeamAdmin.vue'
 import ScheduleCreator from './components/ScheduleCreator.vue'
 import type { Session } from './api'
 
@@ -21,9 +22,12 @@ const sections = computed(() => [
   { id: 'teams', label: t('sections.teams'), children: teams.value },
   { id: 'ergebnisse', label: t('sections.ergebnisse'), href: '/ergebnisse', children: [] },
   ...(role.value === 'ADMIN' || role.value === 'HAUPTADMIN' ? [
-    { id: 'admin', label: t('sections.admin'), href: '/#admin', children: role.value === 'HAUPTADMIN' ? [
-      { id: 'liga-erstellen', label: t('sections.ligaErstellen') },
-    ] : [] },
+    { id: 'admin', label: t('sections.admin'), children: [
+      { id: 'admin-teams', label: t('sections.teams') },
+      ...(role.value === 'HAUPTADMIN' ? [
+        { id: 'liga-erstellen', label: t('sections.ligaErstellen') },
+      ] : []),
+    ] },
   ] : []),
 ])
 
@@ -53,7 +57,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 function onNavigate(id: string) {
-  if (id === 'liga-erstellen' || window.matchMedia('(max-width: 600px)').matches) closeSidebar()
+  if (id === 'admin-teams' || id === 'liga-erstellen' || window.matchMedia('(max-width: 600px)').matches) closeSidebar()
 }
 
 onMounted(() => {
@@ -93,6 +97,11 @@ onUnmounted(() => {
       <PictureCarousel :teams="teams" v-if="activeSection.id === 'uebersicht'" />
       <LeagueStandings v-else-if="activeSection.id === 'ergebnisse'" />
       <LeagueStandings v-else-if="teams.some(team => team.id === activeSection.id)" :team="activeSection.label" />
+      <TeamAdmin
+        v-else-if="(activeSection.id === 'admin-teams' || activeSection.id === 'admin') && session"
+        :key="session.username"
+        :access-token="session.accessToken"
+      />
       <ScheduleCreator
         v-else-if="activeSection.id === 'liga-erstellen' && session?.role === 'HAUPTADMIN'"
         :access-token="session.accessToken"
