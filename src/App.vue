@@ -6,6 +6,7 @@ import SidebarNav from './components/SidebarNav.vue'
 import Topbar from './components/Topbar.vue'
 import PictureCarousel from './components/PictureCarousel.vue'
 import LeagueStandings from './components/LeagueStandings.vue'
+import TeamProfile from './components/TeamProfile.vue'
 import TeamAdmin from './components/TeamAdmin.vue'
 import ScheduleCreator from './components/ScheduleCreator.vue'
 import type { Session } from './api'
@@ -14,8 +15,8 @@ const { t } = useI18n({ useScope: 'local', messages })
 const session = ref<Session | null>(null)
 const role = computed(() => session.value?.role)
 const teams = computed(() => [
-  { id: 'zumwohltaeter-23', label: t('sections.zumwohltaeter23') },
-  { id: 'dc-ruit', label: t('sections.dcRuit') },
+  { id: 'zumwohltaeter-23' as const, label: t('sections.zumwohltaeter23') },
+  { id: 'dc-ruit' as const, label: t('sections.dcRuit') },
 ])
 const sections = computed(() => [
   { id: 'uebersicht', label: t('sections.uebersicht'), href: '/', children: [] },
@@ -41,6 +42,7 @@ const fragment = ref(currentSectionId())
 const activeSection = computed(() => sections.value
   .flatMap(section => [section, ...section.children])
   .find(({ id }) => id === fragment.value) ?? sections.value[0]!)
+const activeTeam = computed(() => teams.value.find(team => team.id === activeSection.value.id))
 const sidebarExpanded = ref(false)
 
 function syncFragment() {
@@ -96,7 +98,7 @@ onUnmounted(() => {
     <main class="workspace" :aria-label="activeSection.label">
       <PictureCarousel :teams="teams" v-if="activeSection.id === 'uebersicht'" />
       <LeagueStandings v-else-if="activeSection.id === 'ergebnisse'" />
-      <LeagueStandings v-else-if="teams.some(team => team.id === activeSection.id)" :team="activeSection.label" />
+      <TeamProfile v-else-if="activeTeam" :key="activeTeam.id" :team="activeTeam" />
       <TeamAdmin
         v-else-if="(activeSection.id === 'admin-teams' || activeSection.id === 'admin') && session"
         :key="session.username"
