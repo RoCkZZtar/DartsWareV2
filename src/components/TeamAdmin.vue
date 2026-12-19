@@ -28,15 +28,16 @@ const busy = ref(false)
 const error = ref('')
 const loaded = ref(false)
 
-async function run(action: () => Promise<void>, target = error) {
+async function run(action: () => Promise<void>, duplicateKey: 'duplicate' | 'duplicateTeam' = 'duplicate') {
   if (busy.value) return
+  const target = duplicateKey === 'duplicateTeam' ? dialogError : error
   busy.value = true
   target.value = ''
   try {
     await action()
   } catch (e) {
     const status = e instanceof ApiError ? e.status : 0
-    if (status === 409) target.value = t(target === dialogError ? 'duplicateTeam' : 'duplicate')
+    if (status === 409) target.value = t(duplicateKey)
     else target.value = t([401, 403].includes(status) ? 'denied' : 'failed')
   } finally {
     busy.value = false
@@ -70,7 +71,7 @@ function saveTeam() {
     players.value = []
     playerName.value = ''
     dialog.value?.close()
-  }, dialogError)
+  }, 'duplicateTeam')
 }
 
 function savePlayer() {
