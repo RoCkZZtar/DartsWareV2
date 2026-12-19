@@ -63,6 +63,32 @@ describe('App-Navigation', () => {
     expect(app.get(`nav a[href="/#${id}"]`).isVisible()).toBe(true)
   })
 
+  it('zeigt pro Mannschaft die passende Vitrine, Galerie und Tabelle', async () => {
+    window.history.replaceState(null, '', '#zumwohltaeter-23')
+    const app = mount(App)
+    expect(app.get('main table caption').text()).toBe('ZumWohltäter 23')
+    expect(app.get('.cabinet').text()).toContain('Sommerturnier')
+    expect(app.get('.cabinet').text()).toContain('Beispieldaten')
+    expect(app.findAll('.cabinet li')).toHaveLength(3)
+    const photo = app.get('.photos img')
+    const first = photo.attributes('alt')
+    await app.get('button[aria-label="Vorheriges Bild"]').trigger('click')
+    expect(photo.attributes('alt')).toContain('Flight')
+    await app.get('.photos').trigger('keydown', { key: 'ArrowRight' })
+    expect(photo.attributes('alt')).toBe(first)
+    await app.get('button[aria-label="Nächstes Bild"]').trigger('click')
+    expect(photo.attributes('alt')).toContain('Bull')
+
+    window.history.replaceState(null, '', '#dc-ruit')
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    await nextTick()
+    expect(app.get('.photos img').attributes('alt')).toBe(first)
+    expect(app.get('.cabinet').text()).toContain('Wintercup')
+    expect(app.get('.cabinet').text()).not.toContain('Sommerturnier')
+    expect(app.get('main table caption').text()).toBe('DC Ruit')
+    expect(app.findAll('main table')).toHaveLength(1)
+  })
+
   it('öffnet bei einem unbekannten URL-Abschnitt die Übersicht mit dem Karussell', () => {
     window.history.replaceState(null, '', '#unbekannt')
     const app = mount(App)

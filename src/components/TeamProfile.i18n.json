@@ -1,0 +1,17 @@
+{
+  "de": {
+    "profile": "Mannschaft",
+    "example": "Beispieldaten",
+    "rank": "Platz",
+    "games": "Spiele",
+    "points": "Punkte",
+    "gallery": "Bildergalerie",
+    "previous": "Vorheriges Bild",
+    "next": "Nächstes Bild",
+    "board": "Drei Darts auf der Dartscheibe",
+    "bull": "Das Bull im Zentrum der Dartscheibe",
+    "flight": "Schwarz-grüner Flight eines Darts",
+    "cabinet": "Trophäenvitrine",
+    "place": "{place}. Platz"
+  }
+}
