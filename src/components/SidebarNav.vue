@@ -209,6 +209,21 @@ watch(() => props.activeSectionId, (id) => {
     linear-gradient(currentColor, currentColor) calc(100% - 2px) calc(100% - 2px) / 2px 9px no-repeat;
 }
 
+.icon-admin {
+  position: relative;
+  border: 1.5px solid currentColor;
+  border-radius: 3px 3px 8px 8px;
+}
+
+.icon-admin::after {
+  position: absolute;
+  inset: 4px;
+  content: '';
+  background:
+    linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat,
+    linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
+}
+
 @media (max-width: 600px) {
   .sidebar {
     width: min(280px, 85vw);
