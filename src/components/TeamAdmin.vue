@@ -13,22 +13,32 @@ onUnmounted(() => controller.abort())
 const teams = ref<Team[]>([])
 const selected = ref<number>()
 const players = ref<string[] | null>(null)
-const creating = ref(false)
-const teamName = ref('')
+const dialog = ref<HTMLDialogElement>()
+const emptyTeam = { name: '', plz: '', ort: '', strasse: '', hausnummer: '' }
+const draft = ref({ ...emptyTeam })
+const dialogError = ref('')
+
+function openDialog() {
+  draft.value = { ...emptyTeam }
+  dialogError.value = ''
+  dialog.value?.showModal()
+}
 const playerName = ref('')
 const busy = ref(false)
 const error = ref('')
 const loaded = ref(false)
 
-async function run(action: () => Promise<void>) {
+async function run(action: () => Promise<void>, duplicateKey: 'duplicate' | 'duplicateTeam' = 'duplicate') {
   if (busy.value) return
+  const target = duplicateKey === 'duplicateTeam' ? dialogError : error
   busy.value = true
-  error.value = ''
+  target.value = ''
   try {
     await action()
   } catch (e) {
     const status = e instanceof ApiError ? e.status : 0
-    error.value = t(status === 409 ? 'duplicate' : [401, 403].includes(status) ? 'denied' : 'failed')
+    if (status === 409) target.value = t(duplicateKey)
+    else target.value = t([401, 403].includes(status) ? 'denied' : 'failed')
   } finally {
     busy.value = false
   }
@@ -52,16 +62,16 @@ function selectTeam() {
 }
 
 function saveTeam() {
-  if (!teamName.value.trim()) return
+  if (!draft.value.name.trim()) return
   return run(async () => {
-    const team = await createTeam(teamName.value.trim(), props.accessToken, signal)
+    const team = await createTeam(draft.value, props.accessToken, signal)
     teams.value.push(team)
     teams.value.sort((a, b) => a.name.localeCompare(b.name, 'de'))
     selected.value = team.id
     players.value = []
-    teamName.value = playerName.value = ''
-    creating.value = false
-  })
+    playerName.value = ''
+    dialog.value?.close()
+  }, 'duplicateTeam')
 }
 
 function savePlayer() {
@@ -78,21 +88,38 @@ function savePlayer() {
   <section class="team-admin" :aria-busy="busy">
     <header>
       <h2>{{ t('title') }}</h2>
-      <button v-if="loaded && !creating" :disabled="busy" @click="creating = true; error = ''">
+      <button v-if="loaded" :disabled="busy" aria-haspopup="dialog" @click="openDialog">
         {{ t('add') }}
       </button>
     </header>
     <p v-if="error" role="alert">{{ error }}</p>
     <button v-if="!loaded && !busy" @click="refresh">{{ t('retry') }}</button>
-    <form v-if="creating" @submit.prevent="saveTeam">
-      <label>{{ t('team') }}
-        <input v-model="teamName" maxlength="255" required :disabled="busy" />
-      </label>
-      <button :disabled="busy || !teamName.trim()">{{ t('save') }}</button>
-      <button type="button" class="secondary" :disabled="busy"
-        @click="creating = false; teamName = ''; error = ''">{{ t('cancel') }}</button>
-    </form>
-    <template v-else-if="loaded">
+    <dialog ref="dialog" aria-labelledby="team-heading" @cancel="busy && $event.preventDefault()">
+      <form @submit.prevent="saveTeam">
+        <h3 id="team-heading">{{ t('save') }}</h3>
+        <label class="wide">{{ t('team') }} *
+          <input v-model.trim="draft.name" name="name" maxlength="255" autofocus required :disabled="busy" />
+        </label>
+        <label>{{ t('street') }}
+          <input v-model.trim="draft.strasse" name="strasse" maxlength="255" :disabled="busy" />
+        </label>
+        <label>{{ t('number') }}
+          <input v-model.trim="draft.hausnummer" name="hausnummer" maxlength="20" :disabled="busy" />
+        </label>
+        <label>{{ t('city') }}
+          <input v-model.trim="draft.ort" name="ort" autocomplete="address-level2" maxlength="255" :disabled="busy" />
+        </label>
+        <label>{{ t('zip') }}
+          <input v-model.trim="draft.plz" name="plz" autocomplete="postal-code" maxlength="20" :disabled="busy" />
+        </label>
+        <p v-if="dialogError" role="alert">{{ dialogError }}</p>
+        <footer>
+          <button type="button" class="secondary" :disabled="busy" @click="dialog?.close()">{{ t('cancel') }}</button>
+          <button :disabled="busy || !draft.name">{{ t('save') }}</button>
+        </footer>
+      </form>
+    </dialog>
+    <template v-if="loaded">
       <p v-if="!teams.length">{{ t('empty') }}</p>
       <label v-else>{{ t('select') }}
         <select v-model="selected" :disabled="busy" @change="selectTeam">
@@ -138,4 +165,16 @@ ul { padding: 0; list-style: none; }
 li { padding: 14px 4px; border-bottom: 1px solid var(--line); }
 p { color: var(--muted); }
 [role="alert"] { color: var(--accent); }
+dialog {
+  width: min(540px, 92vw); max-height: 90dvh; padding: 0; color: inherit;
+  background: var(--tile-surface); border: 1px solid var(--line); border-radius: var(--tile-radius);
+  box-shadow: 0 18px 70px #20170d40;
+}
+dialog::backdrop { background: rgb(25 20 15 / 48%); }
+dialog form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(128px, 1fr); gap: 18px 12px; }
+dialog h3, dialog p, .wide, footer { grid-column: 1 / -1; margin: 0; }
+footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+@media (max-width: 440px) {
+  dialog form { grid-template-columns: minmax(0, 1fr); }
+}
 </style>

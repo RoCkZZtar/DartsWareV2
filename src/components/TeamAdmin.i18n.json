@@ -2,7 +2,12 @@
   "de": {
     "title": "Teams",
     "add": "Hinzufügen",
-    "team": "Teamname",
+    "team": "Name",
+    "zip": "PLZ",
+    "street": "Straße",
+    "number": "Hausnummer",
+    "city": "Ort",
+    "duplicateTeam": "Dieser Teamname ist bereits vergeben.",
     "save": "Team anlegen",
     "cancel": "Abbrechen",
     "empty": "Noch keine Teams vorhanden. Lege mit „Hinzufügen“ das erste Team an.",
