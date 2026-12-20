@@ -10,6 +10,15 @@ export type Staffel = StaffelRequest & { id: number, saisonId: number, ligaKuerz
 export type StaffelUebersicht = Staffel & { teamIds: number[], anzahlSpiele: number }
 export type Spiel = { id: number, heimTeamId: number, auswaertsTeamId: number }
 
+export type Score = { heimLegs: number, auswaertsLegs: number }
+export type Match = Spiel & { ergebnis: Score | null }
+
+export const loadStaffeln = (signal: AbortSignal) => request<StaffelUebersicht[]>('/staffeln', signal)
+
+export function saveScore(id: number, score: Score, token: string, signal: AbortSignal) {
+  return request<Match>(`/spiele/${id}/ergebnis`, signal, { token, method: 'PUT', body: score })
+}
+
 export class ApiError extends Error {
   constructor(readonly status: number) {
     super(`HTTP ${status}`)
@@ -61,7 +70,7 @@ export function createStaffel(body: StaffelRequest, token: string, signal: Abort
 }
 
 export function getSchedule(staffelId: number, signal: AbortSignal) {
-  return request<Spiel[]>(`/staffeln/${staffelId}/spielplan`, signal)
+  return request<Match[]>(`/staffeln/${staffelId}/spielplan`, signal)
 }
 
 export function createSchedule(staffelId: number, teamIds: number[], token: string, signal: AbortSignal) {

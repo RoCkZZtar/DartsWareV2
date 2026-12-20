@@ -5,7 +5,7 @@ import messages from './App.i18n.json'
 import SidebarNav from './components/SidebarNav.vue'
 import Topbar from './components/Topbar.vue'
 import PictureCarousel from './components/PictureCarousel.vue'
-import LeagueStandings from './components/LeagueStandings.vue'
+import MatchResults from './components/MatchResults.vue'
 import TeamProfile from './components/TeamProfile.vue'
 import TeamAdmin from './components/TeamAdmin.vue'
 import ScheduleCreator from './components/ScheduleCreator.vue'
@@ -120,7 +120,8 @@ onUnmounted(() => {
 
     <main class="workspace" :aria-label="activeSection.label">
       <PictureCarousel :teams="teams" v-if="activeSection.id === 'uebersicht'" />
-      <LeagueStandings v-else-if="activeSection.id === 'ergebnisse'" />
+      <MatchResults v-else-if="activeSection.id === 'ergebnisse'"
+        :key="session?.accessToken" :token="role === 'ADMIN' || role === 'HAUPTADMIN' ? session?.accessToken : undefined" />
       <TeamProfile v-else-if="activeTeam" :key="activeTeam.id" :team="activeTeam" />
       <section v-else-if="activeSection.id === 'teams'" class="team-index">
         <p v-if="loadState === 'error'" role="alert">{{ t('loadError') }}

@@ -21,14 +21,15 @@ afterEach(() => {
 })
 
 describe('App-Navigation', () => {
-  it('oeffnet die Ergebnisse direkt unter /ergebnisse', () => {
+  it('oeffnet die Ergebnisse direkt unter /ergebnisse', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json([])))
     window.history.replaceState(null, '', '/ergebnisse')
     const app = mount(App)
 
     expect(app.get('header h1').text()).toBe('Ergebnisse')
     expect(app.get('main').attributes('aria-label')).toBe('Ergebnisse')
-    expect(app.findAll('main table caption').map(caption => caption.text()))
-      .toEqual(['ZumWohltäter 23', 'DC Ruit'])
+    await flushPromises()
+    expect(app.get('main').text()).toContain('keine Staffeln mit Heimmannschaften')
     expect(app.get('nav a[aria-current="page"]').attributes('href')).toBe('/ergebnisse')
     expect(app.get('.brand-name').attributes('href')).toBe('/')
     expect(app.get('nav a[href="/"]').text()).toBe('Übersicht')
