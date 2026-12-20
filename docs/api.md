@@ -27,7 +27,8 @@ Registrierung kann keinen ersten Admin oder Hauptadmin erzeugen.
 | POST | `/auth/login` | Token erhalten | Öffentlich |
 | POST | `/auth/logout` | Verwendeten Token widerrufen | Angemeldet |
 | PATCH | `/users/{id}/role` | Benutzerrolle ändern | ADMIN / HAUPTADMIN, siehe Regeln unten |
-| GET | `/teams` | Teams mit IDs abrufen | Öffentlich |
+| GET | `/teams` | Teams mit IDs und Adressdaten abrufen, optional nach `heimmannschaft=true` oder `false` filtern | Öffentlich |
+| PATCH | `/teams/{id}/heimmannschaft` | Sichtbarkeit unter „Teams“ ändern. JSON-Body `true` oder `false`, Antwort 204 | ADMIN / HAUPTADMIN |
 | PUT | `/teams` | Neues Team anlegen | ADMIN / HAUPTADMIN |
 | GET | `/ligen` | Verfügbare Ligen abrufen | Öffentlich |
 | GET | `/staffeln` | Bestehende Staffeln abrufen | Öffentlich |
@@ -162,6 +163,7 @@ Für eine Beförderung zu `ADMIN` denselben Request mit Hauptadmin-Token und
 ## 5. Neues Team anlegen
 
 `PUT /teams` legt bei jedem erfolgreichen Aufruf ein neues Team an.
+Das optionale Boolean-Feld `heimmannschaft` hat den Standardwert `false`. Bei `true` erscheint das Team mit seinen Adressdaten auf der öffentlichen Vereinsseite.
 Trotz der PUT-Methode aktualisiert dieser Endpunkt kein bestehendes Team.
 
 ```bash

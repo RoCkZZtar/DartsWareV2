@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { addPlayer, ApiError, createTeam, loadPlayers, loadTeams, type Team } from '../api'
+import { addPlayer, ApiError, createTeam, loadPlayers, loadTeams, setHeimmannschaft, type Team } from '../api'
 import messages from './TeamAdmin.i18n.json'
 
+const emit = defineEmits<{ homeTeamsChanged: [] }>()
 const props = defineProps<{ accessToken: string }>()
 const { t } = useI18n({ useScope: 'local', messages })
 const controller = new AbortController()
@@ -14,7 +15,7 @@ const teams = ref<Team[]>([])
 const selected = ref<number>()
 const players = ref<string[] | null>(null)
 const dialog = ref<HTMLDialogElement>()
-const emptyTeam = { name: '', plz: '', ort: '', strasse: '', hausnummer: '' }
+const emptyTeam = { name: '', plz: '', ort: '', strasse: '', hausnummer: '', heimmannschaft: false }
 const draft = ref({ ...emptyTeam })
 const dialogError = ref('')
 
@@ -66,12 +67,24 @@ function saveTeam() {
   return run(async () => {
     const team = await createTeam(draft.value, props.accessToken, signal)
     teams.value.push(team)
+    if (team.heimmannschaft) emit('homeTeamsChanged')
     teams.value.sort((a, b) => a.name.localeCompare(b.name, 'de'))
     selected.value = team.id
     players.value = []
     playerName.value = ''
     dialog.value?.close()
   }, 'duplicateTeam')
+}
+
+const selectedTeam = computed(() => teams.value.find(team => team.id === selected.value))
+
+function toggleHomeTeam(team: Team) {
+  return run(async () => {
+    const value = !team.heimmannschaft
+    await setHeimmannschaft(team.id, value, props.accessToken, signal)
+    team.heimmannschaft = value
+    emit('homeTeamsChanged')
+  })
 }
 
 function savePlayer() {
@@ -112,6 +125,10 @@ function savePlayer() {
         <label>{{ t('zip') }}
           <input v-model.trim="draft.plz" name="plz" autocomplete="postal-code" maxlength="20" :disabled="busy" />
         </label>
+        <label class="wide visibility">
+          <input v-model="draft.heimmannschaft" type="checkbox" name="heimmannschaft" :disabled="busy" />
+          {{ t('homeTeam') }}
+        </label>
         <p v-if="dialogError" role="alert">{{ dialogError }}</p>
         <footer>
           <button type="button" class="secondary" :disabled="busy" @click="dialog?.close()">{{ t('cancel') }}</button>
@@ -126,6 +143,11 @@ function savePlayer() {
           <option disabled :value="undefined">{{ t('choose') }}</option>
           <option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option>
         </select>
+      </label>
+      <label v-if="selectedTeam" class="visibility">
+        <input type="checkbox" :checked="selectedTeam.heimmannschaft" :disabled="busy"
+          @click.prevent="toggleHomeTeam(selectedTeam)" />
+        {{ t('homeTeam') }}
       </label>
       <button v-if="selected && !players && !busy" @click="selectTeam">{{ t('retry') }}</button>
       <section v-if="players">
@@ -158,6 +180,8 @@ input, select, button {
   min-width: 0; min-height: 46px; padding: 10px 14px; font: inherit; color: inherit;
   border: 1px solid var(--line); border-radius: 9px; background: var(--background);
 }
+.visibility { display: flex; align-items: center; gap: 8px; }
+.visibility input { min-height: auto; }
 button { cursor: pointer; }
 button:not(.secondary) { color: white; background: var(--accent); }
 button:disabled { opacity: .6; cursor: default; }

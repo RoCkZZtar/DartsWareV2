@@ -3,12 +3,14 @@
     "sections": {
       "uebersicht": "Übersicht",
       "teams": "Teams",
-      "zumwohltaeter23": "ZumWohltäter 23",
-      "dcRuit": "DC Ruit",
       "ergebnisse": "Ergebnisse",
       "admin": "Admin",
       "ligaErstellen": "Liga erstellen"
     },
+    "noTeams": "Aktuell sind keine Heimmannschaften eingetragen.",
+    "loadError": "Die Heimmannschaften konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "loading": "Teams werden geladen …",
     "closeMenu": "Menü schließen"
   }
 }

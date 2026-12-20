@@ -27,7 +27,7 @@ it('legt Teams an und zeigt nur die Spieler des ausgewählten Teams', async () =
   const dialog = view.get('dialog')
   expect(dialog.element.open).toBe(true)
   expect(view.find('select').exists()).toBe(true)
-  const data = { name: 'Adler', plz: '01234', ort: 'Dresden', strasse: 'Markt', hausnummer: '1a' }
+  const data = { name: 'Adler', plz: '01234', ort: 'Dresden', strasse: 'Markt', hausnummer: '1a', heimmannschaft: true }
   for (const [field, value] of Object.entries(data)) {
     await dialog.get(`[name="${field}"]`).setValue(value)
   }

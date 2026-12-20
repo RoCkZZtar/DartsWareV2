@@ -24,7 +24,7 @@ describe('Admin-Navigation', () => {
   })
 
   it('aktualisiert den Reiter beim An- und Abmelden', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json([])).mockResolvedValueOnce({
       ok: true, json: async () => ({ username: 'max', accessToken: 'token', expiresIn: 3600, role: 'ADMIN' }),
     }).mockResolvedValueOnce({ ok: true }))
     const app = mount(App, { global: { plugins: [createAppI18n()] } })

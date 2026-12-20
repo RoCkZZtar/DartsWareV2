@@ -4,12 +4,21 @@ import { useI18n } from 'vue-i18n'
 import board from '../../assets/main/am-board.jpg'
 import leagues from '../data/league-standings.json'
 import { teamTrophies } from '../data/teamTrophies'
+import type { Team } from '../api'
 import TeamTrophy from './TeamTrophy.vue'
 import LeagueStandings from './LeagueStandings.vue'
 import messages from './TeamProfile.i18n.json'
 
-const props = defineProps<{ team: { id: keyof typeof teamTrophies; label: string } }>()
+const props = defineProps<{ team: { id: string; label: string; details: Team } }>()
 const { t } = useI18n({ useScope: 'local', messages })
+const awards = computed(() => {
+  const id = props.team.id
+  return id === 'dc-ruit' || id === 'zumwohltaeter-23' ? teamTrophies[id] : []
+})
+const address = computed(() => {
+  const { strasse, hausnummer, plz, ort } = props.team.details
+  return [[strasse, hausnummer], [plz, ort]].map(line => line.filter(Boolean).join(' ')).filter(Boolean)
+})
 const standing = computed(() => {
   const rows = leagues.find(item => item.team === props.team.label)?.standings ?? []
   const index = rows.findIndex(row => row.name === props.team.label)
@@ -37,9 +46,10 @@ function move(step: number) {
       <div class="identity">
         <div class="kicker">
           <span>{{ t('profile') }}</span>
-          <small>{{ t('example') }}</small>
+          <small v-if="standing">{{ t('example') }}</small>
         </div>
         <h2>{{ team.label }}</h2>
+        <p v-if="address.length">{{ address.join(', ') }}</p>
         <dl v-if="standing">
           <div v-for="(value, key) in standing" :key="key">
             <dt>{{ t(key) }}</dt>
@@ -58,13 +68,13 @@ function move(step: number) {
       </section>
     </div>
 
-    <section class="cabinet" aria-labelledby="cabinet-title">
+    <section v-if="awards.length" class="cabinet" aria-labelledby="cabinet-title">
       <header>
         <h2 id="cabinet-title">{{ t('cabinet') }}</h2>
         <small>{{ t('example') }}</small>
       </header>
       <ul>
-        <li v-for="award in teamTrophies[team.id]" :key="award.year">
+        <li v-for="award in awards" :key="award.year">
           <div class="shelf"><TeamTrophy :place="award.place" /></div>
           <div class="plaque">
             <strong>{{ award.event }}</strong>
@@ -73,7 +83,7 @@ function move(step: number) {
         </li>
       </ul>
     </section>
-    <LeagueStandings :team="team.label" />
+    <LeagueStandings v-if="standing" :team="team.label" />
   </article>
 </template>
 
