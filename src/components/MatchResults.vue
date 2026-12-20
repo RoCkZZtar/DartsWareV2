@@ -7,7 +7,7 @@ const controller = new AbortController()
 const { signal } = controller
 onUnmounted(() => controller.abort())
 const teams = ref(new Map<number, Team>())
-const groups = ref<{ staffel: Staffel; matches: Match[]; locals: Team[] }[]>([])
+const groups = ref<{ staffel: Staffel; matches: Match[]; members: Team[] }[]>([])
 const loading = ref(true)
 const failed = ref(false)
 const editing = ref(false)
@@ -26,9 +26,8 @@ async function load() {
     const relevant = staffeln.filter(s => s.teamIds.some(id => teams.value.get(id)?.heimmannschaft))
     groups.value = await Promise.all(relevant.map(async staffel => ({
       staffel,
-      locals: allTeams.filter(team => team.heimmannschaft && staffel.teamIds.includes(team.id)),
-      matches: (await getSchedule(staffel.id, signal)).filter(match =>
-        teams.value.get(match.heimTeamId)?.heimmannschaft || teams.value.get(match.auswaertsTeamId)?.heimmannschaft),
+      members: allTeams.filter(team => staffel.teamIds.includes(team.id)),
+      matches: await getSchedule(staffel.id, signal),
     })))
   } catch {
     failed.value = true
@@ -57,11 +56,12 @@ function totals(team: Team, matches: Match[]) {
     won += own
     lost += opponent
   }
-  return { team, games, points, won, lost, sets: scoredSets === games ? `${setsWon}:${setsLost}` : '–' }
+  return { team, games, points, won, lost, sets: scoredSets || !games ? `${setsWon}:${setsLost}` : '–',
+    partialSets: scoredSets > 0 && scoredSets < games ? `${scoredSets} von ${games} Partien` : '' }
 }
 const tables = computed(() => groups.value.map(group => ({
   ...group,
-  rows: group.locals.map(team => totals(team, group.matches)).sort((a,b) =>
+  rows: group.members.map(team => totals(team, group.matches)).sort((a,b) =>
     b.points - a.points || (b.won - b.lost) - (a.won - a.lost) || a.team.name.localeCompare(b.team.name, 'de')),
 })))
 
@@ -86,7 +86,13 @@ async function save() {
   saving.value = true
   try {
     const saved = await saveScore(match.id, { heimLegs, auswaertsLegs, heimSaetze, auswaertsSaetze }, props.token, signal)
-    match.ergebnis = saved.ergebnis
+    const score = saved.ergebnis
+    if (saved.id !== match.id || score?.heimSaetze !== heimSaetze || score.auswaertsSaetze !== auswaertsSaetze ||
+        score.heimLegs !== heimLegs || score.auswaertsLegs !== auswaertsLegs) {
+      message.value = 'Das Backend hat den eingegebenen Spiel- und Satzstand nicht bestätigt. Bitte die Backend-Version prüfen.'
+      return
+    }
+    match.ergebnis = score
     selected.value = undefined
     message.value = 'Ergebnis gespeichert.'
   } catch {
@@ -141,7 +147,7 @@ async function save() {
                     <td>{{ row.games }}</td>
                     <td class="points"><strong>{{ row.points }}</strong></td>
                     <td>{{ row.won }}:{{ row.lost }}</td>
-                    <td>{{ row.sets }}</td>
+                    <td>{{ row.sets }}<small v-if="row.partialSets" class="set-count">{{ row.partialSets }}</small></td>
                   </tr>
                 </tbody>
               </table>
@@ -253,6 +259,7 @@ tr > :first-child { width: 100%; text-align: left; }
 tbody td { font: 700 .9rem/1.3 var(--mono); white-space: nowrap; }
 tbody tr + tr, .matches li + li { border-top: 2px solid var(--ink); }
 tbody tr:nth-child(even), .matches li:nth-child(even) { background: var(--background); }
+.set-count { display: block; font-size: .75rem; }
 .points strong {
   display: inline-block;
   min-width: 2ch;

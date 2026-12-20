@@ -5,12 +5,16 @@ async function mockResults(page: Page) {
   await page.route('**/teams', route => route.fulfill({ json: [
     { id: 1, name: 'ZumWohltäter 23', heimmannschaft: true }, { id: 2, name: 'DC Ruit', heimmannschaft: true },
     { id: 3, name: 'Gast', heimmannschaft: false },
+    { id: 4, name: 'Gast Zwei', heimmannschaft: false },
+    { id: 5, name: 'Ohne Partie', heimmannschaft: false },
+    { id: 6, name: 'Ohne Staffel', heimmannschaft: false },
   ] }))
   await page.route('**/staffeln', route => route.fulfill({ json: [
-    { id: 1, jahr: 2026, halbjahr: 2, ligaKuerzel: 'A', bezeichnung: 'West', teamIds: [1, 2, 3] },
+    { id: 1, jahr: 2026, halbjahr: 2, ligaKuerzel: 'A', bezeichnung: 'West', teamIds: [1, 2, 3, 4, 5] },
   ] }))
   await page.route('**/staffeln/1/spielplan', route => route.fulfill({ json: [
     match, { id: 22, heimTeamId: 3, auswaertsTeamId: 1, ergebnis: null },
+    { id: 23, heimTeamId: 3, auswaertsTeamId: 4, ergebnis: { heimLegs: 3, auswaertsLegs: 1, heimSaetze: 12, auswaertsSaetze: 6 } },
   ] }))
   await page.route('**/spiele/21/ergebnis', route => {
     expect(route.request().method()).toBe('PUT')
@@ -32,10 +36,28 @@ test('korrigiert einen Sieg zum Remis und lädt den neuen Stand erneut', async (
   await page.getByLabel('Sätze', { exact: true }).fill('10:8')
   await page.getByRole('button', { name: 'Speichern' }).click()
   await expect(page.getByRole('status')).toHaveText('Ergebnis gespeichert.')
-  const cells = page.getByRole('table').getByRole('cell')
-  await expect(cells).toHaveText(['1', '1', '4:4', '8:10', '1', '1', '4:4', '10:8'])
+  const row = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'DC Ruit', exact: true }) })
+  await expect(row.getByRole('cell')).toHaveText(['1', '1', '4:4', '8:10'])
   await page.reload()
-  await expect(cells).toHaveText(['1', '1', '4:4', '8:10', '1', '1', '4:4', '10:8'])
+  await expect(row.getByRole('cell')).toHaveText(['1', '1', '4:4', '8:10'])
+})
+
+test('behält die Eingabe, wenn ein älteres Backend nur den Spielstand bestätigt', async ({ page }) => {
+  await mockResults(page)
+  await page.route('**/spiele/21/ergebnis', route => route.fulfill({ json: {
+    id: 21, ergebnis: { heimLegs: 3, auswaertsLegs: 2 },
+  } }))
+  await page.addInitScript(() => sessionStorage.setItem('dartsruit.session', JSON.stringify({
+    username: 'admin', accessToken: 'token', role: 'ADMIN', expiresAt: Date.now() + 3600000,
+  })))
+  await page.goto('/ergebnisse')
+  await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click()
+  await page.getByRole('button', { name: 'Ergebnis ändern' }).first().click()
+  await page.getByLabel('Spiele', { exact: true }).fill('3:2')
+  await page.getByLabel('Sätze', { exact: true }).fill('12:10')
+  await page.getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.getByRole('status')).toContainText('nicht bestätigt')
+  await expect(page.getByLabel('Sätze', { exact: true })).toHaveValue('12:10')
 })
 
 test.beforeEach(async ({ page }) => {
@@ -191,7 +213,7 @@ test('schließt das per Tastatur geöffnete Menü mit Escape und gibt den Fokus 
 test.describe('Mobile Navigation', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
-  test('zeigt die lokalen Mannschaften und ihre Punkte', async ({ page }) => {
+  test('zeigt alle Staffelteams und wertet auch Partien zwischen Gastteams', async ({ page }) => {
     await mockResults(page)
     await page.goto('/')
     await page.getByRole('button', { name: 'Sidebar aufklappen' }).tap()
@@ -199,9 +221,11 @@ test.describe('Mobile Navigation', () => {
     await expect(page).toHaveURL(/\/ergebnisse$/)
 
     const table = page.getByRole('table')
-    await expect(table.getByRole('rowheader')).toHaveText(['DC Ruit', 'ZumWohltäter 23'])
-    await expect(table.getByRole('row').nth(1).getByRole('cell')).toHaveText(['1', '3', '4:2', '–'])
-    await expect(table.getByRole('row').nth(2).getByRole('cell')).toHaveText(['1', '0', '2:4', '–'])
+    await expect(table.getByRole('rowheader')).toHaveText(['DC Ruit', 'Gast', 'Ohne Partie', 'Gast Zwei', 'ZumWohltäter 23'])
+    const guest = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Gast', exact: true }) })
+    await expect(guest.getByRole('cell')).toHaveText(['1', '3', '3:1', '12:6'])
+    const idle = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Ohne Partie', exact: true }) })
+    await expect(idle.getByRole('cell')).toHaveText(['0', '0', '0:0', '0:0'])
     await expect(page.getByRole('button', { name: 'Bearbeiten' })).toHaveCount(0)
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
