@@ -3,7 +3,8 @@ export const api = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? ''
 export type Session = { username: string, accessToken: string, expiresAt: number, role?: string }
 
 export type Liga = { id: number, kuerzel: string }
-export type Team = { id: number, name: string }
+export type Team = { id: number, name: string, heimmannschaft: boolean,
+  plz?: string | null, ort?: string | null, strasse?: string | null, hausnummer?: string | null }
 type StaffelRequest = { jahr: number, halbjahr: number, ligaId: number, bezeichnung: string }
 export type Staffel = StaffelRequest & { id: number, saisonId: number, ligaKuerzel: string }
 export type StaffelUebersicht = Staffel & { teamIds: number[], anzahlSpiele: number }
@@ -69,7 +70,17 @@ export function createSchedule(staffelId: number, teamIds: number[], token: stri
 
 export const loadTeams = (signal: AbortSignal) => request<Team[]>('/teams', signal)
 
-type TeamInput = { name: string, plz: string, ort: string, strasse: string, hausnummer: string }
+export const loadHomeTeams = (signal: AbortSignal) => request<Team[]>('/teams?heimmannschaft=true', signal)
+
+export async function setHeimmannschaft(id: number, value: boolean, token: string, signal: AbortSignal) {
+  const response = await fetch(api + `/teams/${id}/heimmannschaft`, {
+    method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(value), signal,
+  })
+  if (!response.ok) throw new ApiError(response.status)
+}
+
+type TeamInput = { name: string, heimmannschaft: boolean, plz: string, ort: string, strasse: string, hausnummer: string }
 
 export function createTeam(team: TeamInput, token: string, signal: AbortSignal) {
   return request<Team>('/teams', signal, { token, method: 'PUT', body: team })

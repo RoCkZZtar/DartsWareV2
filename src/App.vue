@@ -9,15 +9,36 @@ import LeagueStandings from './components/LeagueStandings.vue'
 import TeamProfile from './components/TeamProfile.vue'
 import TeamAdmin from './components/TeamAdmin.vue'
 import ScheduleCreator from './components/ScheduleCreator.vue'
-import type { Session } from './api'
+import { loadHomeTeams, type Session, type Team } from './api'
 
 const { t } = useI18n({ useScope: 'local', messages })
 const session = ref<Session | null>(null)
 const role = computed(() => session.value?.role)
-const teams = computed(() => [
-  { id: 'zumwohltaeter-23' as const, label: t('sections.zumwohltaeter23') },
-  { id: 'dc-ruit' as const, label: t('sections.dcRuit') },
-])
+const homeTeams = ref<Team[]>([])
+const loadState = ref<'loading' | 'ready' | 'error'>('loading')
+let request: AbortController | undefined
+
+async function refreshHomeTeams() {
+  request?.abort()
+  const controller = new AbortController()
+  request = controller
+  loadState.value = 'loading'
+  try {
+    const rows = await loadHomeTeams(controller.signal)
+    if (!controller.signal.aborted) {
+      homeTeams.value = rows.filter(team => team.heimmannschaft)
+      loadState.value = 'ready'
+    }
+  } catch {
+    if (!controller.signal.aborted) loadState.value = 'error'
+  }
+}
+
+const teams = computed(() => homeTeams.value.map(team => ({
+  id: team.name === 'DC Ruit' ? 'dc-ruit' : team.name === 'ZumWohltäter 23' ? 'zumwohltaeter-23' : `team-${team.id}`,
+  label: team.name,
+  details: team,
+})))
 const sections = computed(() => [
   { id: 'uebersicht', label: t('sections.uebersicht'), href: '/', children: [] },
   { id: 'teams', label: t('sections.teams'), children: teams.value },
@@ -63,10 +84,12 @@ function onNavigate(id: string) {
 }
 
 onMounted(() => {
+  void refreshHomeTeams()
   window.addEventListener('hashchange', syncFragment)
   window.addEventListener('keydown', onKeydown)
 })
 onUnmounted(() => {
+  request?.abort()
   window.removeEventListener('hashchange', syncFragment)
   window.removeEventListener('keydown', onKeydown)
 })
@@ -99,9 +122,20 @@ onUnmounted(() => {
       <PictureCarousel :teams="teams" v-if="activeSection.id === 'uebersicht'" />
       <LeagueStandings v-else-if="activeSection.id === 'ergebnisse'" />
       <TeamProfile v-else-if="activeTeam" :key="activeTeam.id" :team="activeTeam" />
+      <section v-else-if="activeSection.id === 'teams'" class="team-index">
+        <p v-if="loadState === 'error'" role="alert">{{ t('loadError') }}
+          <button @click="refreshHomeTeams">{{ t('retry') }}</button>
+        </p>
+        <p v-else-if="loadState === 'loading'" role="status">{{ t('loading') }}</p>
+        <ul v-else-if="teams.length">
+          <li v-for="team in teams" :key="team.id"><a :href="'/#' + team.id">{{ team.label }}</a></li>
+        </ul>
+        <p v-else>{{ t('noTeams') }}</p>
+      </section>
       <TeamAdmin
         v-else-if="(activeSection.id === 'admin-teams' || activeSection.id === 'admin') && session"
         :key="session.username"
+        @home-teams-changed="refreshHomeTeams"
         :access-token="session.accessToken"
       />
       <ScheduleCreator
@@ -157,6 +191,8 @@ body {
   min-width: 0;
   background: var(--background);
 }
+
+.team-index { margin: 2rem; }
 
 .sidebar-backdrop {
   display: none;

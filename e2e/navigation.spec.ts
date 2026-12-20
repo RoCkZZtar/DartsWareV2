@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test'
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/teams?heimmannschaft=true', route => route.fulfill({ json: [
+    { id: 1, name: 'ZumWohltäter 23', heimmannschaft: true },
+    { id: 2, name: 'DC Ruit', heimmannschaft: true },
+  ] }))
+})
+
 test('zeigt auch mit alter Designauswahl das feste Layout', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('dartsruit-design', 'editorial'))
   await page.goto('/')

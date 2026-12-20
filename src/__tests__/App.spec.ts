@@ -1,4 +1,4 @@
-import { config, enableAutoUnmount, mount } from '@vue/test-utils'
+import { config, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App.vue'
@@ -7,6 +7,10 @@ import { createAppI18n } from '../i18n'
 enableAutoUnmount(afterEach)
 
 beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json([
+    { id: 1, name: 'ZumWohltäter 23', heimmannschaft: true },
+    { id: 2, name: 'DC Ruit', heimmannschaft: true },
+  ])))
   config.global.plugins = [createAppI18n()]
   window.history.replaceState(null, '', '/')
 })
@@ -32,6 +36,7 @@ describe('App-Navigation', () => {
 
   it('klappt Teams auf und zu, ohne die Seite zu wechseln oder die Sidebar zu schliessen', async () => {
     const app = mount(App, { attachTo: document.body })
+    await flushPromises()
     await app.get('#sidebar-toggle').trigger('click')
     const teams = app.get('button[aria-controls="submenu-teams"]')
     const submenu = app.get('#submenu-teams')
@@ -49,12 +54,28 @@ describe('App-Navigation', () => {
     expect(submenu.isVisible()).toBe(false)
   })
 
+  it('zeigt ein weiteres Heimteam mit der gespeicherten Adresse', async () => {
+    const fetchTeams = vi.fn(async () => Response.json([
+      { id: 42, name: 'Adler', heimmannschaft: true, strasse: 'Markt', hausnummer: '2', plz: '01234', ort: 'Ruit' },
+      { id: 43, name: 'Gast', heimmannschaft: false },
+    ]))
+    vi.stubGlobal('fetch', fetchTeams)
+    window.history.replaceState(null, '', '#team-42')
+    const app = mount(App)
+    await flushPromises()
+    expect(fetchTeams).toHaveBeenCalledWith(expect.stringMatching(/teams\?heimmannschaft=true$/), expect.anything())
+    expect(app.get('main h2').text()).toBe('Adler')
+    expect(app.get('main').text()).toContain('Markt 2, 01234 Ruit')
+    expect(app.find('a[href="/#team-43"]').exists()).toBe(false)
+  })
+
   it.each([
     { id: 'zumwohltaeter-23', label: 'ZumWohltäter 23' },
     { id: 'dc-ruit', label: 'DC Ruit' },
   ])('oeffnet das Team $label aus einem Direktlink', async ({ id, label }) => {
     window.history.replaceState(null, '', `#${id}`)
     const app = mount(App)
+    await flushPromises()
     await app.get('#sidebar-toggle').trigger('click')
 
     expect(app.get('header h1').text()).toBe(label)
@@ -66,6 +87,7 @@ describe('App-Navigation', () => {
   it('zeigt pro Mannschaft die passende Vitrine, Galerie und Tabelle', async () => {
     window.history.replaceState(null, '', '#zumwohltaeter-23')
     const app = mount(App)
+    await flushPromises()
     expect(app.get('main table caption').text()).toBe('ZumWohltäter 23')
     expect(app.get('.cabinet').text()).toContain('Sommerturnier')
     expect(app.get('.cabinet').text()).toContain('Beispieldaten')
@@ -101,6 +123,7 @@ describe('App-Navigation', () => {
     window.history.replaceState(null, '', '#dc-ruit')
     const app = mount(App)
 
+    await flushPromises()
     expect(app.get('header h1').text()).toBe('DC Ruit')
     expect(app.find('main h1').exists()).toBe(false)
 
