@@ -10,7 +10,7 @@ export type Staffel = StaffelRequest & { id: number, saisonId: number, ligaKuerz
 export type StaffelUebersicht = Staffel & { teamIds: number[], anzahlSpiele: number }
 export type Spiel = { id: number, heimTeamId: number, auswaertsTeamId: number }
 
-export type Score = { heimLegs: number, auswaertsLegs: number }
+export type Score = { heimLegs: number, auswaertsLegs: number, heimSaetze: number | null, auswaertsSaetze: number | null }
 export type Match = Spiel & { ergebnis: Score | null }
 
 export const loadStaffeln = (signal: AbortSignal) => request<StaffelUebersicht[]>('/staffeln', signal)

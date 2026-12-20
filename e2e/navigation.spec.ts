@@ -28,13 +28,14 @@ test('korrigiert einen Sieg zum Remis und lädt den neuen Stand erneut', async (
   await page.goto('/ergebnisse')
   await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click()
   await page.getByRole('button', { name: 'Ergebnis ändern' }).first().click()
-  await page.getByLabel('ZumWohltäter 23').fill('4')
+  await page.getByLabel('Spiele', { exact: true }).fill('4:4')
+  await page.getByLabel('Sätze', { exact: true }).fill('10:8')
   await page.getByRole('button', { name: 'Speichern' }).click()
   await expect(page.getByRole('status')).toHaveText('Ergebnis gespeichert.')
   const cells = page.getByRole('table').getByRole('cell')
-  await expect(cells).toHaveText(['1', '1', '4:4', '1', '1', '4:4'])
+  await expect(cells).toHaveText(['1', '1', '4:4', '8:10', '1', '1', '4:4', '10:8'])
   await page.reload()
-  await expect(cells).toHaveText(['1', '1', '4:4', '1', '1', '4:4'])
+  await expect(cells).toHaveText(['1', '1', '4:4', '8:10', '1', '1', '4:4', '10:8'])
 })
 
 test.beforeEach(async ({ page }) => {
@@ -199,8 +200,8 @@ test.describe('Mobile Navigation', () => {
 
     const table = page.getByRole('table')
     await expect(table.getByRole('rowheader')).toHaveText(['DC Ruit', 'ZumWohltäter 23'])
-    await expect(table.getByRole('row').nth(1).getByRole('cell')).toHaveText(['1', '3', '4:2'])
-    await expect(table.getByRole('row').nth(2).getByRole('cell')).toHaveText(['1', '0', '2:4'])
+    await expect(table.getByRole('row').nth(1).getByRole('cell')).toHaveText(['1', '3', '4:2', '–'])
+    await expect(table.getByRole('row').nth(2).getByRole('cell')).toHaveText(['1', '0', '2:4', '–'])
     await expect(page.getByRole('button', { name: 'Bearbeiten' })).toHaveCount(0)
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
