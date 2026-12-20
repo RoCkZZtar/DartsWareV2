@@ -1,4 +1,42 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+async function mockResults(page: Page) {
+  const match = { id: 21, heimTeamId: 1, auswaertsTeamId: 2, ergebnis: { heimLegs: 2, auswaertsLegs: 4 } }
+  await page.route('**/teams', route => route.fulfill({ json: [
+    { id: 1, name: 'ZumWohltäter 23', heimmannschaft: true }, { id: 2, name: 'DC Ruit', heimmannschaft: true },
+    { id: 3, name: 'Gast', heimmannschaft: false },
+  ] }))
+  await page.route('**/staffeln', route => route.fulfill({ json: [
+    { id: 1, jahr: 2026, halbjahr: 2, ligaKuerzel: 'A', bezeichnung: 'West', teamIds: [1, 2, 3] },
+  ] }))
+  await page.route('**/staffeln/1/spielplan', route => route.fulfill({ json: [
+    match, { id: 22, heimTeamId: 3, auswaertsTeamId: 1, ergebnis: null },
+  ] }))
+  await page.route('**/spiele/21/ergebnis', route => {
+    expect(route.request().method()).toBe('PUT')
+    expect(route.request().headers().authorization).toBe('Bearer token')
+    match.ergebnis = route.request().postDataJSON()
+    return route.fulfill({ json: match })
+  })
+}
+
+test('korrigiert einen Sieg zum Remis und lädt den neuen Stand erneut', async ({ page }) => {
+  await mockResults(page)
+  await page.addInitScript(() => sessionStorage.setItem('dartsruit.session', JSON.stringify({
+    username: 'admin', accessToken: 'token', role: 'ADMIN', expiresAt: Date.now() + 3600000,
+  })))
+  await page.goto('/ergebnisse')
+  await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click()
+  await page.getByRole('button', { name: 'Ergebnis ändern' }).first().click()
+  await page.getByLabel('Spiele', { exact: true }).fill('4:4')
+  await page.getByLabel('Sätze', { exact: true }).fill('10:8')
+  await page.getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.getByRole('status')).toHaveText('Ergebnis gespeichert.')
+  const cells = page.getByRole('table').getByRole('cell')
+  await expect(cells).toHaveText(['1', '1', '4:4', '8:10', '1', '1', '4:4', '10:8'])
+  await page.reload()
+  await expect(cells).toHaveText(['1', '1', '4:4', '8:10', '1', '1', '4:4', '10:8'])
+})
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/teams?heimmannschaft=true', route => route.fulfill({ json: [
@@ -153,27 +191,18 @@ test('schließt das per Tastatur geöffnete Menü mit Escape und gibt den Fokus 
 test.describe('Mobile Navigation', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
-  test('zeigt beide Ligatabellen nach Auswahl von Ergebnisse', async ({ page }) => {
+  test('zeigt die lokalen Mannschaften und ihre Punkte', async ({ page }) => {
+    await mockResults(page)
     await page.goto('/')
     await page.getByRole('button', { name: 'Sidebar aufklappen' }).tap()
     await page.getByRole('link', { name: 'Ergebnisse', exact: true }).tap()
     await expect(page).toHaveURL(/\/ergebnisse$/)
 
-    await expect(page.getByText('Beispieldaten', { exact: true })).toBeVisible()
-    const clubRows = [
-      { team: 'ZumWohltäter 23', scores: ['3', '6', '18:6', '40:18'] },
-      { team: 'DC Ruit', scores: ['3', '4', '14:10', '32:26'] },
-    ]
-
-    for (const { team, scores } of clubRows) {
-      const table = page.getByRole('table', { name: team, exact: true })
-      await expect(table).toBeVisible()
-      await expect(table.getByRole('columnheader')).toHaveText(['Name', 'Spiele', 'Punkte', 'Sets', 'Legs'])
-      const clubRow = table.getByRole('row').filter({
-        has: page.getByRole('rowheader', { name: team, exact: true }),
-      })
-      await expect(clubRow.getByRole('cell')).toHaveText(scores)
-    }
+    const table = page.getByRole('table')
+    await expect(table.getByRole('rowheader')).toHaveText(['DC Ruit', 'ZumWohltäter 23'])
+    await expect(table.getByRole('row').nth(1).getByRole('cell')).toHaveText(['1', '3', '4:2', '–'])
+    await expect(table.getByRole('row').nth(2).getByRole('cell')).toHaveText(['1', '0', '2:4', '–'])
+    await expect(page.getByRole('button', { name: 'Bearbeiten' })).toHaveCount(0)
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   })
