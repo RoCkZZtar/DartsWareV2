@@ -12,6 +12,11 @@
     "bull": "Das Bull im Zentrum der Dartscheibe",
     "flight": "Schwarz-grüner Flight eines Darts",
     "cabinet": "Trophäenvitrine",
-    "place": "{place}. Platz"
+    "place": "{place}. Platz",
+    "season": "{jahr} · {halbjahr}. Halbjahr",
+    "clubAward": "Vereinserfolg",
+    "awardsLoading": "Erfolge werden geladen …",
+    "awardsEmpty": "Noch keine Erfolge erfasst.",
+    "awardsError": "Die Erfolge konnten nicht geladen werden."
   }
 }
