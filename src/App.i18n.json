@@ -7,6 +7,9 @@
       "admin": "Admin",
       "ligaErstellen": "Liga erstellen"
     },
+    "teamDirectory": "Alle Heimmannschaften",
+    "teamSearch": "Teamname suchen",
+    "noSearchResults": "Keine Teams gefunden.",
     "noTeams": "Aktuell sind keine Heimmannschaften eingetragen.",
     "loadError": "Die Heimmannschaften konnten nicht geladen werden.",
     "retry": "Erneut versuchen",

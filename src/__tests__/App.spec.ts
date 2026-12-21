@@ -58,12 +58,28 @@ describe('App-Navigation', () => {
     await teams.trigger('click')
     expect(teams.attributes('aria-expanded')).toBe('true')
     expect(submenu.isVisible()).toBe(true)
-    expect(submenu.findAll('a').map(link => link.text())).toEqual(['ZumWohltäter 23', 'DC Ruit'])
+    expect(submenu.findAll('a').map(link => link.text())).toEqual(['Alle Heimmannschaften', 'ZumWohltäter 23', 'DC Ruit'])
     expect(app.get('#sidebar-toggle').attributes('aria-expanded')).toBe('true')
     expect(app.get('main h1').text()).toBe('Zum Wohl')
 
     await teams.trigger('click')
     expect(submenu.isVisible()).toBe(false)
+  })
+
+  it('blättert und sucht in der öffentlichen Teamübersicht', async () => {
+    const teams = Array.from({ length: 11 }, (_, i) => ({
+      id: i + 1, name: `Team ${String.fromCharCode(65 + i)}`, heimmannschaft: true,
+    }))
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(teams)))
+    window.history.replaceState(null, '', '#teams')
+    const app = mount(App)
+    await flushPromises()
+    expect(app.findAll('.team-index li')).toHaveLength(10)
+    await app.get('.team-pages button:last-child').trigger('click')
+    expect(app.findAll('.team-index li').map(team => team.text())).toEqual(['Team K'])
+    await app.get('.team-index input[type=search]').setValue(' TEAM b ')
+    expect(app.findAll('.team-index li').map(team => team.text())).toEqual(['Team B'])
+    expect(app.find('.team-pages').exists()).toBe(false)
   })
 
   it('zeigt ein weiteres Heimteam mit der gespeicherten Adresse', async () => {

@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { addPlayer, ApiError, createTeam, loadPlayers, loadTeams, setHeimmannschaft, type Team } from '../api'
 import messages from './TeamAdmin.i18n.json'
 import TeamTitles from './TeamTitles.vue'
+import TeamPagination from './TeamPagination.vue'
+import { useTeamPages } from '../teamPages'
 
 const emit = defineEmits<{ homeTeamsChanged: [] }>()
 const props = defineProps<{ accessToken: string }>()
@@ -13,13 +15,7 @@ const { signal } = controller
 onUnmounted(() => controller.abort())
 
 const teams = ref<Team[]>([])
-const teamsPerPage = 10
-const page = ref(1)
-const pageCount = computed(() => Math.max(1, Math.ceil(teams.value.length / teamsPerPage)))
-const visibleTeams = computed(() => {
-  const offset = (page.value - 1) * teamsPerPage
-  return teams.value.slice(offset, offset + teamsPerPage)
-})
+const { search, page, pageCount, visibleTeams, showTeam } = useTeamPages(() => teams.value, team => team.name)
 const selected = ref<number>()
 const players = ref<string[] | null>(null)
 const dialog = ref<HTMLDialogElement>()
@@ -56,24 +52,25 @@ async function run(action: () => Promise<void>, duplicateKey: 'duplicate' | 'dup
 function refresh() {
   return run(async () => {
     teams.value = await loadTeams(signal)
-    const selectedIndex = teams.value.findIndex(team => team.id === selected.value)
-    page.value = selectedIndex < 0
-      ? Math.min(page.value, pageCount.value)
-      : Math.floor(selectedIndex / teamsPerPage) + 1
+    showTeam(team => team.id === selected.value)
     loaded.value = true
   })
 }
 onMounted(refresh)
 
-function changePage(step: number) {
-  const next = page.value + step
-  if (busy.value || next < 1 || next > pageCount.value) return
-  page.value = next
+function clearSelection() {
   selected.value = undefined
   players.value = null
   playerName.value = ''
   error.value = ''
 }
+
+function changePage(next: number) {
+  page.value = next
+  clearSelection()
+}
+
+watch(search, clearSelection, { flush: 'sync' })
 
 function selectTeam(id: number) {
   selected.value = id
@@ -96,6 +93,7 @@ async function saveTeam() {
   await run(async () => {
     const team = await createTeam(draft.value, props.accessToken, signal)
     if (team.heimmannschaft) emit('homeTeamsChanged')
+    search.value = ''
     selected.value = team.id
     players.value = []
     playerName.value = ''
@@ -169,7 +167,11 @@ function savePlayer() {
       </form>
     </dialog>
     <template v-if="loaded">
+      <label class="team-search">{{ t('searchTeams') }}
+        <input v-model="search" type="search" :disabled="busy" />
+      </label>
       <p v-if="!teams.length">{{ t('empty') }}</p>
+      <p v-else-if="!visibleTeams.length" role="status">{{ t('noSearchResults') }}</p>
       <ul v-else class="team-list" :aria-label="t('title')">
         <li v-for="team in visibleTeams" :key="team.id">
           <button type="button" class="secondary team-option" :aria-pressed="team.id === selected"
@@ -180,13 +182,7 @@ function savePlayer() {
           </button>
         </li>
       </ul>
-      <nav v-if="pageCount > 1" class="team-pages" :aria-label="t('pages')">
-        <button type="button" class="secondary" :disabled="busy" :aria-disabled="page === 1"
-          @click="changePage(-1)">{{ t('previousPage') }}</button>
-        <span role="status" aria-atomic="true">{{ t('pageStatus', { page, count: pageCount }) }}</span>
-        <button type="button" class="secondary" :disabled="busy" :aria-disabled="page === pageCount"
-          @click="changePage(1)">{{ t('nextPage') }}</button>
-      </nav>
+      <TeamPagination :page="page" :count="pageCount" :busy="busy" @change="changePage" />
       <label v-if="selectedTeam" class="visibility">
         <input type="checkbox" :checked="selectedTeam.heimmannschaft" :disabled="busy"
           @click.prevent="toggleHomeTeam(selectedTeam)" />
@@ -229,10 +225,9 @@ input, button {
 .visibility input { min-height: auto; }
 button { cursor: pointer; }
 button:not(.secondary) { color: white; background: var(--accent); }
-button:disabled, button[aria-disabled="true"] { opacity: .6; cursor: default; }
-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.team-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
-.team-pages button { padding-inline: 10px; }
+button:disabled { opacity: .6; cursor: default; }
+button:focus-visible, .team-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.team-search { width: min(100%, 360px); }
 ul { padding: 0; list-style: none; }
 li { padding: 14px 4px; border-bottom: 1px solid var(--line); }
 .team-list { display: grid; gap: 8px; }

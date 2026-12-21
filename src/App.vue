@@ -8,6 +8,8 @@ import PictureCarousel from './components/PictureCarousel.vue'
 import MatchResults from './components/MatchResults.vue'
 import TeamProfile from './components/TeamProfile.vue'
 import TeamAdmin from './components/TeamAdmin.vue'
+import TeamPagination from './components/TeamPagination.vue'
+import { useTeamPages } from './teamPages'
 import ScheduleCreator from './components/ScheduleCreator.vue'
 import { loadHomeTeams, type Session, type Team } from './api'
 
@@ -39,9 +41,15 @@ const teams = computed(() => homeTeams.value.map(team => ({
   label: team.name,
   details: team,
 })))
+const {
+  search: teamSearch, page: teamPage, pageCount: teamPageCount, visibleTeams,
+} = useTeamPages(() => teams.value, team => team.label)
+
 const sections = computed(() => [
   { id: 'uebersicht', label: t('sections.uebersicht'), href: '/', children: [] },
-  { id: 'teams', label: t('sections.teams'), children: teams.value },
+  { id: 'teams', label: t('sections.teams'), children: [
+    { id: 'teams', label: t('teamDirectory') }, ...teams.value,
+  ] },
   { id: 'ergebnisse', label: t('sections.ergebnisse'), href: '/ergebnisse', children: [] },
   ...(role.value === 'ADMIN' || role.value === 'HAUPTADMIN' ? [
     { id: 'admin', label: t('sections.admin'), children: [
@@ -128,10 +136,17 @@ onUnmounted(() => {
           <button @click="refreshHomeTeams">{{ t('retry') }}</button>
         </p>
         <p v-else-if="loadState === 'loading'" role="status">{{ t('loading') }}</p>
-        <ul v-else-if="teams.length">
-          <li v-for="team in teams" :key="team.id"><a :href="'/#' + team.id">{{ team.label }}</a></li>
-        </ul>
-        <p v-else>{{ t('noTeams') }}</p>
+        <template v-else>
+          <label class="team-search">{{ t('teamSearch') }}
+            <input v-model="teamSearch" type="search" />
+          </label>
+          <p v-if="!teams.length">{{ t('noTeams') }}</p>
+          <p v-else-if="!visibleTeams.length" role="status">{{ t('noSearchResults') }}</p>
+          <ul v-else>
+            <li v-for="team in visibleTeams" :key="team.id"><a :href="'/#' + team.id">{{ team.label }}</a></li>
+          </ul>
+          <TeamPagination :page="teamPage" :count="teamPageCount" @change="teamPage = $event" />
+        </template>
       </section>
       <TeamAdmin
         v-else-if="(activeSection.id === 'admin-teams' || activeSection.id === 'admin') && session"
@@ -193,7 +208,13 @@ body {
   background: var(--background);
 }
 
-.team-index { margin: 2rem; }
+.team-index { width: min(760px, 92%); margin: clamp(24px, 5vw, 64px) auto; overflow-wrap: anywhere; }
+.team-index .team-search { display: grid; gap: 8px; width: min(100%, 360px); }
+.team-index input {
+  min-width: 0; min-height: 46px; padding: 10px 14px; font: inherit; color: inherit;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--tile-surface);
+}
+.team-index input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .sidebar-backdrop {
   display: none;
