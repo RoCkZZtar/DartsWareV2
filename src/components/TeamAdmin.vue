@@ -13,6 +13,13 @@ const { signal } = controller
 onUnmounted(() => controller.abort())
 
 const teams = ref<Team[]>([])
+const teamsPerPage = 10
+const page = ref(1)
+const pageCount = computed(() => Math.max(1, Math.ceil(teams.value.length / teamsPerPage)))
+const visibleTeams = computed(() => {
+  const offset = (page.value - 1) * teamsPerPage
+  return teams.value.slice(offset, offset + teamsPerPage)
+})
 const selected = ref<number>()
 const players = ref<string[] | null>(null)
 const dialog = ref<HTMLDialogElement>()
@@ -49,10 +56,24 @@ async function run(action: () => Promise<void>, duplicateKey: 'duplicate' | 'dup
 function refresh() {
   return run(async () => {
     teams.value = await loadTeams(signal)
+    const selectedIndex = teams.value.findIndex(team => team.id === selected.value)
+    page.value = selectedIndex < 0
+      ? Math.min(page.value, pageCount.value)
+      : Math.floor(selectedIndex / teamsPerPage) + 1
     loaded.value = true
   })
 }
 onMounted(refresh)
+
+function changePage(step: number) {
+  const next = page.value + step
+  if (busy.value || next < 1 || next > pageCount.value) return
+  page.value = next
+  selected.value = undefined
+  players.value = null
+  playerName.value = ''
+  error.value = ''
+}
 
 function selectTeam(id: number) {
   selected.value = id
@@ -69,18 +90,22 @@ function teamAddress({ strasse, hausnummer, plz, ort }: Team) {
   return [street, city].filter(Boolean).join(', ')
 }
 
-function saveTeam() {
+async function saveTeam() {
   if (!draft.value.name.trim()) return
-  return run(async () => {
+  let saved = false
+  await run(async () => {
     const team = await createTeam(draft.value, props.accessToken, signal)
-    teams.value.push(team)
     if (team.heimmannschaft) emit('homeTeamsChanged')
-    teams.value.sort((a, b) => a.name.localeCompare(b.name, 'de'))
     selected.value = team.id
     players.value = []
     playerName.value = ''
     dialog.value?.close()
+    saved = true
   }, 'duplicateTeam')
+  if (saved) {
+    await refresh()
+    if (error.value) loaded.value = false
+  }
 }
 
 const selectedTeam = computed(() => teams.value.find(team => team.id === selected.value))
@@ -146,7 +171,7 @@ function savePlayer() {
     <template v-if="loaded">
       <p v-if="!teams.length">{{ t('empty') }}</p>
       <ul v-else class="team-list" :aria-label="t('title')">
-        <li v-for="team in teams" :key="team.id">
+        <li v-for="team in visibleTeams" :key="team.id">
           <button type="button" class="secondary team-option" :aria-pressed="team.id === selected"
             :disabled="busy" @click="selectTeam(team.id)">
             <strong>{{ team.name }}</strong>
@@ -155,6 +180,13 @@ function savePlayer() {
           </button>
         </li>
       </ul>
+      <nav v-if="pageCount > 1" class="team-pages" :aria-label="t('pages')">
+        <button type="button" class="secondary" :disabled="busy" :aria-disabled="page === 1"
+          @click="changePage(-1)">{{ t('previousPage') }}</button>
+        <span role="status" aria-atomic="true">{{ t('pageStatus', { page, count: pageCount }) }}</span>
+        <button type="button" class="secondary" :disabled="busy" :aria-disabled="page === pageCount"
+          @click="changePage(1)">{{ t('nextPage') }}</button>
+      </nav>
       <label v-if="selectedTeam" class="visibility">
         <input type="checkbox" :checked="selectedTeam.heimmannschaft" :disabled="busy"
           @click.prevent="toggleHomeTeam(selectedTeam)" />
@@ -197,7 +229,10 @@ input, button {
 .visibility input { min-height: auto; }
 button { cursor: pointer; }
 button:not(.secondary) { color: white; background: var(--accent); }
-button:disabled { opacity: .6; cursor: default; }
+button:disabled, button[aria-disabled="true"] { opacity: .6; cursor: default; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.team-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
+.team-pages button { padding-inline: 10px; }
 ul { padding: 0; list-style: none; }
 li { padding: 14px 4px; border-bottom: 1px solid var(--line); }
 .team-list { display: grid; gap: 8px; }

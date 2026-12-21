@@ -49,6 +49,11 @@ it('listet Heim- und Gastmannschaften, legt Teams an und zeigt den ausgewählten
     ]))
     .mockResolvedValueOnce(new Response(null, { status: 409 }))
     .mockResolvedValueOnce(Response.json({ id: 2, name: 'Falke' }))
+    .mockResolvedValueOnce(Response.json([
+      { id: 1, name: 'Bulls', heimmannschaft: false },
+      { id: 3, name: 'Darts Ruit', heimmannschaft: true },
+      { id: 2, name: 'Falke', heimmannschaft: false },
+    ]))
     .mockResolvedValueOnce(Response.json(['Max']))
     .mockResolvedValueOnce(Response.json(['Eva']))
   vi.stubGlobal('fetch', fetchMock)
@@ -88,5 +93,32 @@ it('listet Heim- und Gastmannschaften, legt Teams an und zeigt den ausgewählten
   expect(teams.get('[aria-pressed="true"] strong').text()).toBe('Bulls')
   expect(fetchMock).toHaveBeenLastCalledWith(expect.stringMatching(/teams\/1\/spieler$/), expect.anything())
   expect(view.get('section section ul').text()).toBe('Eva')
+  view.unmount()
+})
+
+it('blättert durch die vollständige Teamliste in der Reihenfolge des Servers', async () => {
+  const teams = Array.from({ length: 11 }, (_, i) => ({
+    id: i + 1, name: `Team ${String.fromCharCode(65 + i)}`, heimmannschaft: i % 2 === 0,
+  }))
+  const fetchMock = vi.fn(async () => Response.json(teams))
+  vi.stubGlobal('fetch', fetchMock)
+  const view = mount(TeamAdmin, { props: { accessToken: 'token' }, global: { plugins: [createAppI18n()] } })
+  await flushPromises()
+  const names = () => view.findAll('.team-list strong').map(name => name.text())
+  const pages = view.get('.team-pages')
+  const previous = pages.get('button:first-child')
+  const next = pages.get('button:last-child')
+
+  expect(names()).toEqual(teams.slice(0, 10).map(team => team.name))
+  expect(previous.attributes('aria-disabled')).toBe('true')
+  await next.trigger('click')
+  expect(names()).toEqual(['Team K'])
+  expect(pages.get('[role="status"]').text()).toBe('Seite 2 von 2')
+  expect(next.attributes('aria-disabled')).toBe('true')
+  await next.trigger('click')
+  expect(names()).toEqual(['Team K'])
+  await previous.trigger('click')
+  expect(names()).toEqual(teams.slice(0, 10).map(team => team.name))
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/teams', expect.anything())
   view.unmount()
 })

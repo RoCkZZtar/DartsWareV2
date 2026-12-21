@@ -1,6 +1,10 @@
 {
   "de": {
     "title": "Teams",
+    "pages": "Teamseiten",
+    "pageStatus": "Seite {page} von {count}",
+    "previousPage": "Zurück",
+    "nextPage": "Weiter",
     "add": "Hinzufügen",
     "team": "Name",
     "homeTeam": "Lokal Mannschaft",
