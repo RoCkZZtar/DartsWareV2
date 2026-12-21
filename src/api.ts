@@ -2,6 +2,16 @@ export const api = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? ''
 
 export type Session = { username: string, accessToken: string, expiresAt: number, role?: string }
 
+export type Erfolg = {
+  id: number, titel: string, position: number, saisonId: number, jahr: number, halbjahr: number, teamId: number | null
+}
+
+export async function loadErfolge(teamId: number, signal: AbortSignal) {
+  const rows = await request<Erfolg[]>(`/erfolge?teamId=${teamId}`, signal)
+  if (!Array.isArray(rows)) throw new Error('Invalid achievements')
+  return rows
+}
+
 export type Liga = { id: number, kuerzel: string }
 export type Team = { id: number, name: string, heimmannschaft: boolean,
   plz?: string | null, ort?: string | null, strasse?: string | null, hausnummer?: string | null }

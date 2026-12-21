@@ -8,7 +8,7 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 export default defineConfig({
   server: {
     proxy: Object.fromEntries(
-      ['/auth', '/users', '/teams', '/ligen', '/staffeln', '/spiele', '/ping']
+      ['/auth', '/users', '/teams', '/ligen', '/staffeln', '/erfolge', '/spiele', '/ping']
         .map(path => [path, 'http://localhost:8080']),
     ),
   },

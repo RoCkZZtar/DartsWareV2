@@ -7,10 +7,21 @@ import { createAppI18n } from '../i18n'
 enableAutoUnmount(afterEach)
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json([
-    { id: 1, name: 'ZumWohltäter 23', heimmannschaft: true },
-    { id: 2, name: 'DC Ruit', heimmannschaft: true },
-  ])))
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    const award = { id: 1, saisonId: 7, jahr: 2026, halbjahr: 2 }
+    if (url.endsWith('/erfolge?teamId=1')) return Response.json([
+      { ...award, titel: 'Sommerturnier', position: 4, teamId: 1 },
+      { ...award, id: 2, titel: 'Vereinspokal', position: 1, teamId: null },
+    ])
+    if (url.endsWith('/erfolge?teamId=2')) return Response.json([
+      { ...award, titel: 'Wintercup', position: 2, teamId: 2 },
+    ])
+    if (url.includes('/erfolge?')) return Response.json([])
+    return Response.json([
+      { id: 1, name: 'ZumWohltäter 23', heimmannschaft: true },
+      { id: 2, name: 'DC Ruit', heimmannschaft: true },
+    ])
+  }))
   config.global.plugins = [createAppI18n()]
   window.history.replaceState(null, '', '/')
 })
@@ -56,7 +67,7 @@ describe('App-Navigation', () => {
   })
 
   it('zeigt ein weiteres Heimteam mit der gespeicherten Adresse', async () => {
-    const fetchTeams = vi.fn(async () => Response.json([
+    const fetchTeams = vi.fn(async (url: string) => Response.json(url.includes('/erfolge?') ? [] : [
       { id: 42, name: 'Adler', heimmannschaft: true, strasse: 'Markt', hausnummer: '2', plz: '01234', ort: 'Ruit' },
       { id: 43, name: 'Gast', heimmannschaft: false },
     ]))
@@ -67,7 +78,16 @@ describe('App-Navigation', () => {
     expect(fetchTeams).toHaveBeenCalledWith(expect.stringMatching(/teams\?heimmannschaft=true$/), expect.anything())
     expect(app.get('main h2').text()).toBe('Adler')
     expect(app.get('main').text()).toContain('Markt 2, 01234 Ruit')
+    expect(app.get('.cabinet').text()).toContain('Noch keine Erfolge erfasst.')
     expect(app.find('a[href="/#team-43"]').exists()).toBe(false)
+
+    window.history.replaceState(null, '', '#team-43')
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    await flushPromises()
+    expect(app.find('.cabinet').exists()).toBe(false)
+    expect(fetchTeams).not.toHaveBeenCalledWith(
+      expect.stringMatching(/erfolge\?teamId=43$/), expect.anything(),
+    )
   })
 
   it.each([
@@ -91,8 +111,10 @@ describe('App-Navigation', () => {
     await flushPromises()
     expect(app.get('main table caption').text()).toBe('ZumWohltäter 23')
     expect(app.get('.cabinet').text()).toContain('Sommerturnier')
-    expect(app.get('.cabinet').text()).toContain('Beispieldaten')
-    expect(app.findAll('.cabinet li')).toHaveLength(3)
+    expect(app.get('.cabinet').text()).toContain('4. Platz · 2026 · 2. Halbjahr')
+    expect(app.get('.cabinet').text()).toContain('Vereinserfolg')
+    expect(app.findAll('.cabinet li')).toHaveLength(2)
+    expect(app.findAll('.cabinet svg')).toHaveLength(1)
     const photo = app.get('.photos img')
     const first = photo.attributes('alt')
     await app.get('button[aria-label="Vorheriges Bild"]').trigger('click')
@@ -106,6 +128,7 @@ describe('App-Navigation', () => {
     window.dispatchEvent(new HashChangeEvent('hashchange'))
     await nextTick()
     expect(app.get('.photos img').attributes('alt')).toBe(first)
+    await flushPromises()
     expect(app.get('.cabinet').text()).toContain('Wintercup')
     expect(app.get('.cabinet').text()).not.toContain('Sommerturnier')
     expect(app.get('main table caption').text()).toBe('DC Ruit')

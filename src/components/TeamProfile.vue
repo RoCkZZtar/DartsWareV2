@@ -1,20 +1,33 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import board from '../../assets/main/am-board.jpg'
 import leagues from '../data/league-standings.json'
-import { teamTrophies } from '../data/teamTrophies'
-import type { Team } from '../api'
+import { loadErfolge, type Erfolg, type Team } from '../api'
 import TeamTrophy from './TeamTrophy.vue'
 import LeagueStandings from './LeagueStandings.vue'
 import messages from './TeamProfile.i18n.json'
 
 const props = defineProps<{ team: { id: string; label: string; details: Team } }>()
 const { t } = useI18n({ useScope: 'local', messages })
-const awards = computed(() => {
-  const id = props.team.id
-  return id === 'dc-ruit' || id === 'zumwohltaeter-23' ? teamTrophies[id] : []
-})
+const awards = ref<Erfolg[]>([])
+const awardsState = ref<'loading' | 'ready' | 'error'>('loading')
+
+watch(() => props.team.details.id, async (teamId, _, onCleanup) => {
+  const controller = new AbortController()
+  onCleanup(() => controller.abort())
+  awards.value = []
+  awardsState.value = 'loading'
+  try {
+    const rows = await loadErfolge(teamId, controller.signal)
+    if (!controller.signal.aborted) {
+      awards.value = rows
+      awardsState.value = 'ready'
+    }
+  } catch {
+    if (!controller.signal.aborted) awardsState.value = 'error'
+  }
+}, { immediate: true })
 const address = computed(() => {
   const { strasse, hausnummer, plz, ort } = props.team.details
   return [[strasse, hausnummer], [plz, ort]].map(line => line.filter(Boolean).join(' ')).filter(Boolean)
@@ -68,17 +81,24 @@ function move(step: number) {
       </section>
     </div>
 
-    <section v-if="awards.length" class="cabinet" aria-labelledby="cabinet-title">
+    <section class="cabinet" aria-labelledby="cabinet-title">
       <header>
         <h2 id="cabinet-title">{{ t('cabinet') }}</h2>
-        <small>{{ t('example') }}</small>
       </header>
-      <ul>
-        <li v-for="award in awards" :key="award.year">
-          <div class="shelf"><TeamTrophy :place="award.place" /></div>
+      <p v-if="awardsState === 'loading'" class="cabinet-status" role="status">{{ t('awardsLoading') }}</p>
+      <p v-else-if="awardsState === 'error'" class="cabinet-status" role="alert">{{ t('awardsError') }}</p>
+      <p v-else-if="!awards.length" class="cabinet-status">{{ t('awardsEmpty') }}</p>
+      <ul v-else>
+        <li v-for="award in awards" :key="award.id">
+          <div class="shelf">
+            <TeamTrophy v-if="award.position === 1 || award.position === 2 || award.position === 3"
+              :place="award.position" />
+            <span v-else class="shelf-place" aria-hidden="true">{{ award.position }}.</span>
+          </div>
           <div class="plaque">
-            <strong>{{ award.event }}</strong>
-            <span>{{ t('place', { place: award.place }) }} · {{ award.year }}</span>
+            <strong>{{ award.titel }}</strong>
+            <span>{{ t('place', { place: award.position }) }} · {{ t('season', award) }}</span>
+            <span v-if="award.teamId === null">{{ t('clubAward') }}</span>
           </div>
         </li>
       </ul>
@@ -222,9 +242,12 @@ ul {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-li + li { border-left: 2px solid; }
+li:not(:nth-child(3n + 1)) { border-left: 2px solid; }
+li:nth-child(n + 4) { border-top: 2px solid; }
+
 .shelf {
   display: grid;
+  align-content: center;
   justify-items: center;
   padding: 16px 0 4px;
   background: linear-gradient(115deg, transparent 26%, #ffffff80 26% 32%, transparent 32% 35%, #ffffff80 35% 37%, transparent 37%), #e1e9ff;
@@ -232,6 +255,8 @@ li + li { border-left: 2px solid; }
 }
 
 .shelf svg { width: min(70%, 180px); }
+.shelf-place { font: 900 clamp(24px, 4vw, 48px)/1 var(--display); padding: 8px; }
+.cabinet-status { margin: 0; padding: 16px clamp(14px, 2vw, 28px); }
 .plaque {
   display: grid;
   gap: 5px;
@@ -250,7 +275,8 @@ li + li { border-left: 2px solid; }
   .photos { border-left: 0; border-top: var(--edge); aspect-ratio: 2; }
   .controls { right: 10px; bottom: 10px; }
   li { display: grid; grid-template-columns: 32% minmax(0, 1fr); }
-  li + li { border-top: 2px solid; border-left: 0; }
+  li:not(:nth-child(3n + 1)) { border-left: 0; }
+  li + li { border-top: 2px solid; }
   .shelf { padding: 8px 0; align-items: center; border: 0; border-right: 2px solid; }
   .shelf svg { width: min(88%, 115px); }
   .plaque { align-content: center; text-align: left; padding: 12px; }
