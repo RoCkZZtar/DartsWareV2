@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { addPlayer, ApiError, createTeam, loadPlayers, loadTeams, setHeimmannschaft, type Team } from '../api'
 import messages from './TeamAdmin.i18n.json'
+import TeamTitles from './TeamTitles.vue'
 
 const emit = defineEmits<{ homeTeamsChanged: [] }>()
 const props = defineProps<{ accessToken: string }>()
@@ -53,13 +54,19 @@ function refresh() {
 }
 onMounted(refresh)
 
-function selectTeam() {
-  const id = selected.value
+function selectTeam(id: number) {
+  selected.value = id
   playerName.value = ''
   players.value = null
-  if (id) return run(async () => {
+  return run(async () => {
     players.value = await loadPlayers(id, props.accessToken, signal)
   })
+}
+
+function teamAddress({ strasse, hausnummer, plz, ort }: Team) {
+  const street = [strasse, hausnummer].filter(Boolean).join(' ')
+  const city = [plz, ort].filter(Boolean).join(' ')
+  return [street, city].filter(Boolean).join(', ')
 }
 
 function saveTeam() {
@@ -138,18 +145,22 @@ function savePlayer() {
     </dialog>
     <template v-if="loaded">
       <p v-if="!teams.length">{{ t('empty') }}</p>
-      <label v-else>{{ t('select') }}
-        <select v-model="selected" :disabled="busy" @change="selectTeam">
-          <option disabled :value="undefined">{{ t('choose') }}</option>
-          <option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option>
-        </select>
-      </label>
+      <ul v-else class="team-list" :aria-label="t('title')">
+        <li v-for="team in teams" :key="team.id">
+          <button type="button" class="secondary team-option" :aria-pressed="team.id === selected"
+            :disabled="busy" @click="selectTeam(team.id)">
+            <strong>{{ team.name }}</strong>
+            <span class="team-type">{{ t(team.heimmannschaft ? 'home' : 'guest') }}</span>
+            <span class="team-address">{{ teamAddress(team) }}</span>
+          </button>
+        </li>
+      </ul>
       <label v-if="selectedTeam" class="visibility">
         <input type="checkbox" :checked="selectedTeam.heimmannschaft" :disabled="busy"
           @click.prevent="toggleHomeTeam(selectedTeam)" />
         {{ t('homeTeam') }}
       </label>
-      <button v-if="selected && !players && !busy" @click="selectTeam">{{ t('retry') }}</button>
+      <button v-if="selectedTeam && !players && !busy" @click="selectTeam(selectedTeam.id)">{{ t('retry') }}</button>
       <section v-if="players">
         <h3>{{ t('roster') }} ({{ players.length }})</h3>
         <form @submit.prevent="savePlayer">
@@ -163,6 +174,8 @@ function savePlayer() {
         </ul>
         <p v-else>{{ t('noPlayers') }}</p>
       </section>
+      <TeamTitles v-if="selectedTeam?.heimmannschaft" :key="selectedTeam.id"
+        :team="selectedTeam" :access-token="accessToken" />
     </template>
     <p v-if="busy" role="status">{{ t('loading') }}</p>
   </section>
@@ -176,7 +189,7 @@ h2, h3 { font: 650 30px/1.2 var(--display); margin: 0; }
 h3 { font-size: 23px; margin: 32px 0 16px; }
 form { background: var(--tile-surface); padding: 20px; border-radius: var(--tile-radius); }
 label { display: grid; flex: 1 1 230px; gap: 8px; min-width: 0; }
-input, select, button {
+input, button {
   min-width: 0; min-height: 46px; padding: 10px 14px; font: inherit; color: inherit;
   border: 1px solid var(--line); border-radius: 9px; background: var(--background);
 }
@@ -187,6 +200,17 @@ button:not(.secondary) { color: white; background: var(--accent); }
 button:disabled { opacity: .6; cursor: default; }
 ul { padding: 0; list-style: none; }
 li { padding: 14px 4px; border-bottom: 1px solid var(--line); }
+.team-list { display: grid; gap: 8px; }
+.team-list li { padding: 0; border: 0; }
+.team-option {
+  width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 4px 16px; text-align: left;
+}
+.team-option:not(:disabled):hover, .team-option[aria-pressed="true"] { border-color: var(--accent); }
+.team-option[aria-pressed="true"] { box-shadow: inset 3px 0 var(--accent); }
+.team-type, .team-address { font-size: .875em; color: var(--muted); }
+.team-address { flex-basis: 100%; }
+.team-address:empty { display: none; }
 p { color: var(--muted); }
 [role="alert"] { color: var(--accent); }
 dialog {

@@ -5,15 +5,48 @@ import { createAppI18n } from '../i18n'
 
 afterEach(() => { vi.unstubAllGlobals() })
 
+it('bearbeitet beim Heimteam einen vorhandenen Titel mit seiner bisherigen ID', async () => {
+  const team = { id: 8, name: 'Ruit', heimmannschaft: true }
+  const award = { id: 12, teamId: 8, titel: 'Pokal', position: 2, jahr: 2026, halbjahr: 2, saisonId: 3 }
+  const fetchMock = vi.fn(async (url: string, options: RequestInit) => {
+    if (url === '/teams') return Response.json([team])
+    if (url.endsWith('/spieler')) return Response.json(['Eva'])
+    if (url === '/erfolge?teamId=8') return Response.json([award, { ...award, id: 13, teamId: null, titel: 'Verein' }])
+    if (url === '/erfolge/12' && options.method === 'PUT') return Response.json({ ...award, titel: 'Ligapokal' })
+    throw new Error(url)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const view = mount(TeamAdmin, { props: { accessToken: 'token' }, global: { plugins: [createAppI18n()] } })
+  await flushPromises()
+  await view.get('.team-option').trigger('click')
+  await flushPromises()
+  const titles = view.get('.titles')
+  expect(view.text()).toContain('Eva')
+  expect(titles.findAll('li')).toHaveLength(1)
+  await titles.get('li button').trigger('click')
+  await titles.get('input').setValue('Ligapokal')
+  await titles.get('form').trigger('submit')
+  await flushPromises()
+  expect(fetchMock).toHaveBeenCalledWith('/erfolge/12', expect.objectContaining({
+    method: 'PUT', headers: expect.objectContaining({ Authorization: 'Bearer token' }),
+    body: JSON.stringify({ titel: 'Ligapokal', position: 2, jahr: 2026, halbjahr: 2, teamId: 8 }),
+  }))
+  expect(titles.get('li strong').text()).toBe('Ligapokal')
+  view.unmount()
+})
+
 // jsdom unterstützt die nativen Dialogmethoden noch nicht.
 Object.assign(HTMLDialogElement.prototype, {
   showModal(this: HTMLDialogElement) { this.open = true },
   close(this: HTMLDialogElement) { this.open = false },
 })
 
-it('legt Teams an und zeigt nur die Spieler des ausgewählten Teams', async () => {
+it('listet Heim- und Gastmannschaften, legt Teams an und zeigt den ausgewählten Kader', async () => {
   const fetchMock = vi.fn()
-    .mockResolvedValueOnce(Response.json([{ id: 1, name: 'Bulls' }]))
+    .mockResolvedValueOnce(Response.json([
+      { id: 1, name: 'Bulls', heimmannschaft: false },
+      { id: 3, name: 'Darts Ruit', heimmannschaft: true, strasse: 'Markt', hausnummer: '2', plz: '73760', ort: 'Ostfildern' },
+    ]))
     .mockResolvedValueOnce(new Response(null, { status: 409 }))
     .mockResolvedValueOnce(Response.json({ id: 2, name: 'Falke' }))
     .mockResolvedValueOnce(Response.json(['Max']))
@@ -23,10 +56,13 @@ it('legt Teams an und zeigt nur die Spieler des ausgewählten Teams', async () =
     props: { accessToken: 'token' }, global: { plugins: [createAppI18n()] },
   })
   await flushPromises()
+  const teams = view.get('.team-list')
+  expect(teams.findAll('strong').map(name => name.text())).toEqual(['Bulls', 'Darts Ruit'])
+  expect(teams.findAll('.team-type').map(type => type.text())).toEqual(['Gastmannschaft', 'Heimmannschaft'])
+  expect(teams.findAll('.team-address')[1]?.text()).toBe('Markt 2, 73760 Ostfildern')
   await view.get('header button').trigger('click')
   const dialog = view.get('dialog')
   expect(dialog.element.open).toBe(true)
-  expect(view.find('select').exists()).toBe(true)
   const data = { name: 'Adler', plz: '01234', ort: 'Dresden', strasse: 'Markt', hausnummer: '1a', heimmannschaft: true }
   for (const [field, value] of Object.entries(data)) {
     await dialog.get(`[name="${field}"]`).setValue(value)
@@ -40,14 +76,17 @@ it('legt Teams an und zeigt nur die Spieler des ausgewählten Teams', async () =
   await flushPromises()
   expect(fetchMock.mock.calls[1]![1]).toMatchObject({ method: 'PUT', body: JSON.stringify(data) })
   expect(dialog.element.open).toBe(false)
+  expect(teams.get('[aria-pressed="true"] strong').text()).toBe('Falke')
   await view.get('section section input').setValue('Max')
   await view.get('section section form').trigger('submit')
   await flushPromises()
   expect(fetchMock).toHaveBeenLastCalledWith(expect.stringMatching(/teams\/2\/spieler$/),
     expect.objectContaining({ method: 'POST', body: '{"name":"Max"}' }))
-  expect(view.get('ul').text()).toBe('Max')
-  await view.get('select').setValue('1')
+  expect(view.get('section section ul').text()).toBe('Max')
+  await teams.get('li:first-child button').trigger('click')
   await flushPromises()
-  expect(view.get('ul').text()).toBe('Eva')
+  expect(teams.get('[aria-pressed="true"] strong').text()).toBe('Bulls')
+  expect(fetchMock).toHaveBeenLastCalledWith(expect.stringMatching(/teams\/1\/spieler$/), expect.anything())
+  expect(view.get('section section ul').text()).toBe('Eva')
   view.unmount()
 })

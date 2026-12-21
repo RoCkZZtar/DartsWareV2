@@ -6,6 +6,11 @@ export type Erfolg = {
   id: number, titel: string, position: number, saisonId: number, jahr: number, halbjahr: number, teamId: number | null
 }
 
+export function saveErfolg(body: Omit<Erfolg, 'id' | 'saisonId'>, id: number | null, token: string, signal: AbortSignal) {
+  const path = id === null ? '/erfolge' : `/erfolge/${id}`
+  return request<Erfolg>(path, signal, { token, method: id === null ? 'POST' : 'PUT', body })
+}
+
 export async function loadErfolge(teamId: number, signal: AbortSignal) {
   const rows = await request<Erfolg[]>(`/erfolge?teamId=${teamId}`, signal)
   if (!Array.isArray(rows)) throw new Error('Invalid achievements')
