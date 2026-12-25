@@ -1,5 +1,46 @@
 import { expect, test } from '@playwright/test'
 
+test('zeigt Team-Scoring und Trophäen nur im angemeldeten Spielerprofil', async ({ page }) => {
+  await page.route('**/auth/login', route => route.fulfill({
+    json: { username: 'max.muller', expiresIn: 3600, accessToken: 'test-token', role: 'MEMBER' },
+  }))
+  await page.route('**/auth/logout', route => route.fulfill({ status: 204 }))
+  await page.route('**/auth/me', route => {
+    expect(route.request().headers().authorization).toBe('Bearer test-token')
+    return route.fulfill({ json: {
+      spieler: { username: 'max.muller', firstName: 'Max', lastName: 'Müller' },
+      teams: [{
+        team: { id: 8, name: 'Adler' },
+        scoring: [{ id: 1, datum: '2027-03-10', jahr: 2027, halbjahr: 1, gegner: 'Bulls',
+          spiele: 9, gegnerSpiele: 7, saetze: 21, gegnerSaetze: 17 }],
+        erfolge: [{ id: 12, titel: 'Ligapokal', position: 1, jahr: 2027, halbjahr: 1, saisonId: 3, teamId: 8 }],
+      }],
+    } })
+  })
+
+  await page.goto('/#spielerprofil')
+  await expect(page.getByRole('heading', { name: 'Max Müller' })).toBeHidden()
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Login' }).click()
+  await page.getByLabel('Benutzername').fill('max.muller')
+  await page.getByLabel('Passwort').fill('test-password')
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
+  const account = page.getByRole('button', { name: 'max.muller', exact: true })
+  await account.click()
+  await page.locator('#login-panel').getByRole('link', { name: 'Spielerprofil' }).click()
+  await expect(page).toHaveURL(/#spielerprofil$/)
+  await expect(page.getByRole('heading', { name: 'Max Müller' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Adler' })).toBeVisible()
+  const score = page.getByRole('table', { name: 'Team-Scoring' })
+  await expect(score.getByRole('rowheader', { name: 'Bulls' })).toBeVisible()
+  await expect(score.getByRole('cell', { name: '9:7' })).toBeVisible()
+  await expect(score.getByRole('cell', { name: '21:17' })).toBeVisible()
+  await expect(page.getByText('Ligapokal')).toBeVisible()
+  await account.click()
+  await page.getByRole('button', { name: 'Abmelden' }).click()
+  await expect(page.getByRole('heading', { name: 'Max Müller' })).toBeHidden()
+})
+
 for (const width of [320, 1280]) {
   test(`Registrierung und anschließende Anmeldung bei ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 720 })

@@ -203,7 +203,10 @@ async function submit() {
             required :readonly="pending" />
         </label>
       </template>
-      <p v-else>{{ session.username }}</p>
+      <template v-else>
+        <p>{{ session.username }}</p>
+        <a class="profile-link" href="/#spielerprofil" @click="close(true)">{{ t('playerProfile') }}</a>
+      </template>
       <p v-if="registeredUsername" role="status">{{ t('registered', { username: registeredUsername }) }}</p>
       <p v-if="error" role="alert">{{ error }}</p>
       <button type="submit" :disabled="pending">
@@ -248,6 +251,7 @@ button:hover { filter: brightness(1.1); }
 button:disabled { opacity: .7; cursor: wait; }
 
 .switch-mode { background: transparent; color: var(--accent); }
+.profile-link { color: var(--accent); display: flex; align-items: center; min-height: 44px; }
 
 .toggle {
   display: flex;
