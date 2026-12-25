@@ -37,23 +37,43 @@ watch(session, (value, _, onCleanup) => {
 const root = ref<HTMLElement>()
 const toggle = ref<HTMLButtonElement>()
 const open = ref(false)
+const registering = ref(false)
 const username = ref('')
+const firstName = ref('')
+const lastName = ref('')
 const password = ref('')
 const pending = ref(false)
 const error = ref('')
+const registeredUsername = ref('')
 
 function close(restoreFocus = false) {
   open.value = false
+  registering.value = false
+  firstName.value = ''
+  lastName.value = ''
   password.value = ''
   error.value = ''
+  registeredUsername.value = ''
   if (restoreFocus) toggle.value?.focus()
 }
 
 async function togglePanel() {
   if (open.value) return close()
   open.value = true
+  await focusForm()
+}
+
+async function focusForm() {
   await nextTick()
   root.value?.querySelector<HTMLElement>('input, button[type="submit"]')?.focus()
+}
+
+async function switchMode() {
+  registering.value = !registering.value
+  password.value = ''
+  error.value = ''
+  registeredUsername.value = ''
+  await focusForm()
 }
 
 function closeOutside(event: Event) {
@@ -75,11 +95,38 @@ onUnmounted(() => {
   document.removeEventListener('focusin', closeOutside)
 })
 
+async function register() {
+  if (!password.value.trim() || new TextEncoder().encode(password.value).length > 72) {
+    error.value = t('invalidRegistration')
+    return
+  }
+  const response = await fetch(`${api}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ firstName: firstName.value, lastName: lastName.value, password: password.value }),
+  })
+  if (response.status === 400) {
+    error.value = t('invalidRegistration')
+    return
+  }
+  if (!response.ok) throw new Error()
+  const { id } = await response.json()
+  if (typeof id !== 'string' || !id) throw new Error()
+  username.value = id
+  registeredUsername.value = id
+  registering.value = false
+  firstName.value = ''
+  lastName.value = ''
+  await nextTick()
+  root.value?.querySelector<HTMLInputElement>('input[name="password"]')?.focus()
+}
+
 async function submit() {
   if (pending.value) return
   pending.value = true
   error.value = ''
   const current = session.value
+  const registration = registering.value
   try {
     if (current) {
       const response = await fetch(`${api}/auth/logout`, {
@@ -88,6 +135,9 @@ async function submit() {
       })
       if (!response.ok && response.status !== 401) throw new Error()
       session.value = null
+    } else if (registration) {
+      await register()
+      return
     } else {
       const response = await fetch(`${api}/auth/login`, {
         method: 'POST',
@@ -106,7 +156,7 @@ async function submit() {
     }
     close(open.value)
   } catch {
-    error.value = t(current ? 'logoutFailed' : 'unavailable')
+    error.value = t(current ? 'logoutFailed' : registration ? 'registrationFailed' : 'unavailable')
   } finally {
     pending.value = false
     password.value = ''
@@ -129,21 +179,38 @@ async function submit() {
     </button>
     <form v-if="open" id="login-panel" @submit.prevent="submit">
       <template v-if="!session">
-        <label>
+        <template v-if="registering">
+          <label>
+            {{ t('firstName') }}
+            <input v-model.trim="firstName" name="firstName" autocomplete="given-name"
+              maxlength="100" required :readonly="pending" />
+          </label>
+          <label>
+            {{ t('lastName') }}
+            <input v-model.trim="lastName" name="lastName" autocomplete="family-name"
+              maxlength="100" required :readonly="pending" />
+          </label>
+        </template>
+        <label v-else>
           {{ t('username') }}
           <input v-model.trim="username" name="username" autocomplete="username"
             maxlength="100" required :readonly="pending" />
         </label>
         <label>
           {{ t('password') }}
-          <input v-model="password" type="password" name="password" autocomplete="current-password"
+          <input v-model="password" type="password" name="password"
+            :autocomplete="registering ? 'new-password' : 'current-password'"
             required :readonly="pending" />
         </label>
       </template>
       <p v-else>{{ session.username }}</p>
+      <p v-if="registeredUsername" role="status">{{ t('registered', { username: registeredUsername }) }}</p>
       <p v-if="error" role="alert">{{ error }}</p>
       <button type="submit" :disabled="pending">
-        {{ pending ? t('pending') : t(session ? 'logout' : 'submit') }}
+        {{ pending ? t('pending') : t(session ? 'logout' : registering ? 'register' : 'submit') }}
+      </button>
+      <button v-if="!session" class="switch-mode" type="button" :disabled="pending" @click="switchMode">
+        {{ t(registering ? 'backToLogin' : 'register') }}
       </button>
     </form>
   </div>
@@ -179,6 +246,8 @@ button {
 
 button:hover { filter: brightness(1.1); }
 button:disabled { opacity: .7; cursor: wait; }
+
+.switch-mode { background: transparent; color: var(--accent); }
 
 .toggle {
   display: flex;
