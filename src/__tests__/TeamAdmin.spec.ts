@@ -10,6 +10,7 @@ it('bearbeitet beim Heimteam einen vorhandenen Titel mit seiner bisherigen ID', 
   const award = { id: 12, teamId: 8, titel: 'Pokal', position: 2, jahr: 2026, halbjahr: 2, saisonId: 3 }
   const fetchMock = vi.fn(async (url: string, options: RequestInit) => {
     if (url === '/teams') return Response.json([team])
+    if (url.endsWith('/spieler/auswahl')) return Response.json([])
     if (url.endsWith('/spieler')) return Response.json(['Eva'])
     if (url === '/erfolge?teamId=8') return Response.json([award, { ...award, id: 13, teamId: null, titel: 'Verein' }])
     if (url === '/erfolge/12' && options.method === 'PUT') return Response.json({ ...award, titel: 'Ligapokal' })
@@ -54,8 +55,11 @@ it('listet Heim- und Gastmannschaften, legt Teams an und zeigt den ausgewählten
       { id: 3, name: 'Darts Ruit', heimmannschaft: true },
       { id: 2, name: 'Falke', heimmannschaft: false },
     ]))
-    .mockResolvedValueOnce(Response.json(['Max']))
+    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(Response.json([{ username: 'max.bauer', firstName: 'Max', lastName: 'Bauer' }]))
+    .mockResolvedValueOnce(Response.json(['Max Bauer (max.bauer)']))
     .mockResolvedValueOnce(Response.json(['Eva']))
+    .mockResolvedValueOnce(Response.json([]))
   vi.stubGlobal('fetch', fetchMock)
   const view = mount(TeamAdmin, {
     props: { accessToken: 'token' }, global: { plugins: [createAppI18n()] },
@@ -82,16 +86,21 @@ it('listet Heim- und Gastmannschaften, legt Teams an und zeigt den ausgewählten
   expect(fetchMock.mock.calls[1]![1]).toMatchObject({ method: 'PUT', body: JSON.stringify(data) })
   expect(dialog.element.open).toBe(false)
   expect(teams.get('[aria-pressed="true"] strong').text()).toBe('Falke')
-  await view.get('section section input').setValue('Max')
+  const playerPicker = view.get('section section select')
+  expect(playerPicker.findAll('option').map(option => option.text())).toEqual([
+    'Spieler auswählen', 'Max Bauer (max.bauer)',
+  ])
+  await playerPicker.setValue('max.bauer')
   await view.get('section section form').trigger('submit')
   await flushPromises()
   expect(fetchMock).toHaveBeenLastCalledWith(expect.stringMatching(/teams\/2\/spieler$/),
-    expect.objectContaining({ method: 'POST', body: '{"name":"Max"}' }))
-  expect(view.get('section section ul').text()).toBe('Max')
+    expect.objectContaining({ method: 'POST', body: '{"username":"max.bauer"}' }))
+  expect(view.get('section section ul').text()).toBe('Max Bauer (max.bauer)')
+  expect(view.find('section section select').exists()).toBe(false)
   await teams.get('li:first-child button').trigger('click')
   await flushPromises()
   expect(teams.get('[aria-pressed="true"] strong').text()).toBe('Bulls')
-  expect(fetchMock).toHaveBeenLastCalledWith(expect.stringMatching(/teams\/1\/spieler$/), expect.anything())
+  expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/teams\/1\/spieler\/auswahl$/), expect.anything())
   expect(view.get('section section ul').text()).toBe('Eva')
   view.unmount()
 })

@@ -26,10 +26,14 @@ Registrierung kann keinen ersten Admin oder Hauptadmin erzeugen.
 | POST | `/auth/register` | Benutzer registrieren | Öffentlich |
 | POST | `/auth/login` | Token erhalten | Öffentlich |
 | POST | `/auth/logout` | Verwendeten Token widerrufen | Angemeldet |
+| GET | `/auth/me` | Eigenes Spielerprofil mit Mannschaften, Ergebnissen und Trophäen | Angemeldet |
 | PATCH | `/users/{id}/role` | Benutzerrolle ändern | ADMIN / HAUPTADMIN, siehe Regeln unten |
 | GET | `/teams` | Teams mit IDs und Adressdaten abrufen, optional nach `heimmannschaft=true` oder `false` filtern | Öffentlich |
 | PATCH | `/teams/{id}/heimmannschaft` | Sichtbarkeit unter „Teams“ ändern. JSON-Body `true` oder `false`, Antwort 204 | ADMIN / HAUPTADMIN |
 | PUT | `/teams` | Neues Team anlegen | ADMIN / HAUPTADMIN |
+| GET | `/teams/{id}/spieler` | Kader anzeigen | ADMIN / HAUPTADMIN |
+| GET | `/teams/{id}/spieler/auswahl` | Registrierte Spielerkonten zur Auswahl anzeigen | ADMIN / HAUPTADMIN |
+| POST | `/teams/{id}/spieler` | Spielerkonto per `{"username":"max.muller"}` zuordnen | ADMIN / HAUPTADMIN |
 | GET | `/ligen` | Verfügbare Ligen abrufen | Öffentlich |
 | GET | `/staffeln` | Bestehende Staffeln abrufen | Öffentlich |
 | POST | `/staffeln` | Staffel und gegebenenfalls Saison anlegen | ADMIN / HAUPTADMIN |
@@ -37,6 +41,17 @@ Registrierung kann keinen ersten Admin oder Hauptadmin erzeugen.
 | GET | `/staffeln/{staffelId}/spielplan` | Spielplan mit Terminen und Ergebnissen lesen | Öffentlich |
 | PATCH | `/spiele/{spielId}/termin` | Spieltag und/oder Datum nachtragen | ADMIN / HAUPTADMIN |
 | PUT | `/spiele/{spielId}/ergebnis` | Ergebnis speichern oder korrigieren | ADMIN / HAUPTADMIN |
+
+## Spielerprofil und Teamzuordnung
+
+`GET /auth/me` verwendet das Konto aus dem Bearer-Token. Die Antwort enthält
+`spieler` mit Benutzername, Vor- und Nachname sowie `teams` mit den zugeordneten
+Mannschaften. Jeder Eintrag enthält `team`, `scoring` und `erfolge`.
+Die Ergebnisse sind aus Sicht der jeweiligen Mannschaft angegeben. Vereinsweite
+Trophäen ohne Mannschaftszuordnung erscheinen nicht im Profil.
+
+Admins wählen aus den Konten, die sich mit Vor- und Nachname registriert haben.
+Der Kader kann weiterhin ältere Einträge ohne verknüpftes Benutzerkonto enthalten.
 
 ## So nutzt „Liga erstellen“ die API
 

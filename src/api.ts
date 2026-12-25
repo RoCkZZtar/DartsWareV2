@@ -5,6 +5,19 @@ export type Session = { username: string, accessToken: string, expiresAt: number
 export type Erfolg = {
   id: number, titel: string, position: number, saisonId: number, jahr: number, halbjahr: number, teamId: number | null
 }
+export type SpielerKonto = { username: string, firstName: string | null, lastName: string | null }
+export type TeamScoring = {
+  id: number, datum: string | null, jahr: number, halbjahr: number, gegner: string,
+  spiele: number, gegnerSpiele: number, saetze: number | null, gegnerSaetze: number | null,
+}
+export type SpielerProfil = {
+  spieler: SpielerKonto,
+  teams: { team: Pick<Team, 'id' | 'name'>, scoring: TeamScoring[], erfolge: Erfolg[] }[],
+}
+
+export function loadPlayerProfile(token: string, signal: AbortSignal) {
+  return request<SpielerProfil>('/auth/me', signal, { token })
+}
 
 export function saveErfolg(body: Omit<Erfolg, 'id' | 'saisonId'>, id: number | null, token: string, signal: AbortSignal) {
   const path = id === null ? '/erfolge' : `/erfolge/${id}`
@@ -114,6 +127,10 @@ export function loadPlayers(id: number, token: string, signal: AbortSignal) {
   return request<string[]>(`/teams/${id}/spieler`, signal, { token })
 }
 
-export function addPlayer(id: number, name: string, token: string, signal: AbortSignal) {
-  return request<string[]>(`/teams/${id}/spieler`, signal, { token, body: { name } })
+export function loadPlayerOptions(id: number, token: string, signal: AbortSignal) {
+  return request<SpielerKonto[]>(`/teams/${id}/spieler/auswahl`, signal, { token })
+}
+
+export function addPlayer(id: number, username: string, token: string, signal: AbortSignal) {
+  return request<string[]>(`/teams/${id}/spieler`, signal, { token, body: { username } })
 }

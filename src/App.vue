@@ -7,6 +7,7 @@ import Topbar from './components/Topbar.vue'
 import PictureCarousel from './components/PictureCarousel.vue'
 import MatchResults from './components/MatchResults.vue'
 import TeamProfile from './components/TeamProfile.vue'
+import PlayerProfile from './components/PlayerProfile.vue'
 import TeamAdmin from './components/TeamAdmin.vue'
 import TeamPagination from './components/TeamPagination.vue'
 import { useTeamPages } from './teamPages'
@@ -51,6 +52,7 @@ const sections = computed(() => [
     { id: 'teams', label: t('teamDirectory') }, ...teams.value,
   ] },
   { id: 'ergebnisse', label: t('sections.ergebnisse'), href: '/ergebnisse', children: [] },
+  ...(session.value ? [{ id: 'spielerprofil', label: t('sections.playerProfile'), href: '/#spielerprofil', children: [] }] : []),
   ...(role.value === 'ADMIN' || role.value === 'HAUPTADMIN' ? [
     { id: 'admin', label: t('sections.admin'), children: [
       { id: 'admin-teams', label: t('sections.teams') },
@@ -131,6 +133,8 @@ onUnmounted(() => {
       <MatchResults v-else-if="activeSection.id === 'ergebnisse'"
         :key="session?.accessToken" :token="role === 'ADMIN' || role === 'HAUPTADMIN' ? session?.accessToken : undefined" />
       <TeamProfile v-else-if="activeTeam" :key="activeTeam.id" :team="activeTeam" />
+      <PlayerProfile v-else-if="activeSection.id === 'spielerprofil' && session"
+        :key="session.accessToken" :access-token="session.accessToken" />
       <section v-else-if="activeSection.id === 'teams'" class="team-index">
         <p v-if="loadState === 'error'" role="alert">{{ t('loadError') }}
           <button @click="refreshHomeTeams">{{ t('retry') }}</button>
