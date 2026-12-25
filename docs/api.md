@@ -87,7 +87,8 @@ Der Request meldet den Benutzer noch nicht an und liefert keinen Token.
 curl --request POST 'http://localhost:8080/auth/register' \
   --header 'Content-Type: application/json' \
   --data '{
-    "username": "max",
+    "firstName": "Max",
+    "lastName": "Müller",
     "password": "Darts-Test-2027!"
   }'
 ```
@@ -95,13 +96,13 @@ curl --request POST 'http://localhost:8080/auth/register' \
 Beispielantwort (**201 Created**):
 
 ```json
-{"id":"max","role":"MEMBER"}
+{"id":"max.muller","role":"MEMBER"}
 ```
 
-Der Benutzername ist zugleich die Benutzer-ID. Er darf 1–100 Zeichen aus
-Buchstaben `a-z`, `A-Z`, Ziffern, Punkt, Unterstrich und Bindestrich enthalten;
-`.` und `..` sind ausgeschlossen. Das Passwort darf nicht leer sein und höchstens
-72 UTF-8-Bytes umfassen. Ungültige Werte ergeben **400**, ein belegter Name **409**.
+Vorname und Nachname sind Pflichtfelder mit je höchstens 100 Zeichen. Das
+Passwort darf nicht leer sein und höchstens 72 UTF-8-Bytes umfassen. Ungültige
+Werte ergeben **400**. Die Antwort enthält in `id` den erzeugten Benutzernamen
+für die Anmeldung. Bei Namensgleichheit erhält der Benutzername einen Zusatz.
 
 ## 3. Anmelden
 
