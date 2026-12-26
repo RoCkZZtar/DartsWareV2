@@ -46,7 +46,7 @@ Ablauf braucht diese Entscheidungen nicht.
 Das Vue-Frontend sendet HTTP-Anfragen aus `src/api.ts`. Es verwendet JSON und
 bei Schreibzugriffen den Header `Authorization: Bearer <accessToken>` aus der
 Anmeldung. Vite leitet die relativen API-Pfade lokal an `http://localhost:8080`
-weiter. In der Vercel-Konfiguration führen sie zum Railway-Backend.
+weiter. In der Vercel-Konfiguration führen sie zum Vionity-Backend.
 `VITE_API_BASE_URL` kann die Basisadresse überschreiben. Es gibt keine automatische
 Synchronisierung der TypeScript-Typen mit den Kotlin-Datenklassen.
 

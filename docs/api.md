@@ -61,7 +61,7 @@ die erwarteten Daten im Frontend. Sie werden nicht automatisch aus dem Kotlin-Co
 erzeugt. Änderungen an Routen oder Feldern müssen in beiden Projekten abgeglichen werden.
 
 Bei relativen URLs leitet Vite die Anfragen lokal an `http://localhost:8080`
-weiter. Für Vercel stehen die Weiterleitungen zum Railway-Backend in `vercel.json`.
+weiter. Für Vercel stehen die Weiterleitungen zum Vionity-Backend in `vercel.json`.
 `VITE_API_BASE_URL` kann die Zieladresse überschreiben.
 
 1. Die Seite lädt `GET /ligen`, `GET /teams` und die Saisonübersicht, z. B.
