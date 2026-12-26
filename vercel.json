@@ -1,17 +1,17 @@
 {
   "rewrites": [
-    { "source": "/auth/:path*", "destination": "https://darts-backend-production-34799eb0.up.railway.app/auth/:path*" },
-    { "source": "/users/:path*", "destination": "https://darts-backend-production-34799eb0.up.railway.app/users/:path*" },
-    { "source": "/teams", "destination": "https://darts-backend-production-34799eb0.up.railway.app/teams" },
-    { "source": "/teams/:path*", "destination": "https://darts-backend-production-34799eb0.up.railway.app/teams/:path*" },
-    { "source": "/ligen", "destination": "https://darts-backend-production-34799eb0.up.railway.app/ligen" },
-    { "source": "/ligen/:path*", "destination": "https://darts-backend-production-34799eb0.up.railway.app/ligen/:path*" },
-    { "source": "/staffeln", "destination": "https://darts-backend-production-34799eb0.up.railway.app/staffeln" },
-    { "source": "/staffeln/:path*", "destination": "https://darts-backend-production-34799eb0.up.railway.app/staffeln/:path*" },
-    { "source": "/erfolge", "destination": "https://darts-backend-production-34799eb0.up.railway.app/erfolge" },
-    { "source": "/erfolge/:id", "destination": "https://darts-backend-production-34799eb0.up.railway.app/erfolge/:id" },
-    { "source": "/spiele/:path*", "destination": "https://darts-backend-production-34799eb0.up.railway.app/spiele/:path*" },
-    { "source": "/ping", "destination": "https://darts-backend-production-34799eb0.up.railway.app/ping" },
+    { "source": "/auth/:path*", "destination": "https://18359-05328.pph-server.de/auth/:path*" },
+    { "source": "/users/:path*", "destination": "https://18359-05328.pph-server.de/users/:path*" },
+    { "source": "/teams", "destination": "https://18359-05328.pph-server.de/teams" },
+    { "source": "/teams/:path*", "destination": "https://18359-05328.pph-server.de/teams/:path*" },
+    { "source": "/ligen", "destination": "https://18359-05328.pph-server.de/ligen" },
+    { "source": "/ligen/:path*", "destination": "https://18359-05328.pph-server.de/ligen/:path*" },
+    { "source": "/staffeln", "destination": "https://18359-05328.pph-server.de/staffeln" },
+    { "source": "/staffeln/:path*", "destination": "https://18359-05328.pph-server.de/staffeln/:path*" },
+    { "source": "/erfolge", "destination": "https://18359-05328.pph-server.de/erfolge" },
+    { "source": "/erfolge/:id", "destination": "https://18359-05328.pph-server.de/erfolge/:id" },
+    { "source": "/spiele/:path*", "destination": "https://18359-05328.pph-server.de/spiele/:path*" },
+    { "source": "/ping", "destination": "https://18359-05328.pph-server.de/ping" },
     { "source": "/ergebnisse", "destination": "/index.html" }
   ]
 }
