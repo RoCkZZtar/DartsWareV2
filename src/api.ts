@@ -30,6 +30,34 @@ export async function loadErfolge(teamId: number, signal: AbortSignal) {
   return rows
 }
 
+type SpielerSchluessel = { spielername: string | null, username: string | null }
+export type SpielerStatistik = {
+  name: string, spiele: number | null, legs: number | null, schluessel?: SpielerSchluessel,
+}
+type SpielerSaison = { jahr: number, halbjahr: number, spieler: SpielerStatistik[] }
+
+export async function loadTeamStatistics(id: number, signal: AbortSignal, token?: string) {
+  const path = `/teams/${id}/spielerstatistik`
+  const season = token
+    ? await request<SpielerSaison>(path + '/bearbeitung', signal, { token })
+    : await request<SpielerSaison>(path, signal)
+  if (!Array.isArray(season?.spieler)) throw new Error('Invalid player statistics')
+  return season
+}
+
+export async function saveTeamStatistics(
+  id: number,
+  body: Pick<SpielerSaison, 'jahr' | 'halbjahr'> & { schluessel: SpielerSchluessel, spiele: number, legs: number },
+  token: string,
+  signal: AbortSignal,
+) {
+  const response = await fetch(api + `/teams/${id}/spielerstatistik/bearbeitung`, {
+    method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body), signal,
+  })
+  if (!response.ok) throw new ApiError(response.status)
+}
+
 export type Liga = { id: number, kuerzel: string }
 export type Team = { id: number, name: string, heimmannschaft: boolean,
   plz?: string | null, ort?: string | null, strasse?: string | null, hausnummer?: string | null }

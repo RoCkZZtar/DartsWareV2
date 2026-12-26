@@ -5,10 +5,11 @@ import board from '../../assets/main/am-board.jpg'
 import leagues from '../data/league-standings.json'
 import { loadErfolge, type Erfolg, type Team } from '../api'
 import TeamTrophy from './TeamTrophy.vue'
+import TeamPlayerStatistics from './TeamPlayerStatistics.vue'
 import LeagueStandings from './LeagueStandings.vue'
 import messages from './TeamProfile.i18n.json'
 
-const props = defineProps<{ team: { id: string; label: string; details: Team } }>()
+const props = defineProps<{ team: { id: string; label: string; details: Team }; token?: string }>()
 const { t } = useI18n({ useScope: 'local', messages })
 const awards = ref<Erfolg[]>([])
 const awardsState = ref<'loading' | 'ready' | 'error'>('loading')
@@ -80,6 +81,8 @@ function move(step: number) {
         </div>
       </section>
     </div>
+
+    <TeamPlayerStatistics :team-id="team.details.id" :token="token" />
 
     <section class="cabinet" aria-labelledby="cabinet-title">
       <header>
