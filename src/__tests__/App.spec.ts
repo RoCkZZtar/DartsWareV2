@@ -16,6 +16,12 @@ beforeEach(() => {
     if (url.endsWith('/erfolge?teamId=2')) return Response.json([
       { ...award, titel: 'Wintercup', position: 2, teamId: 2 },
     ])
+    if (url.endsWith('/teams/1/spielerstatistik')) return Response.json({
+      jahr: 2026, halbjahr: 2, spieler: [{ name: 'Eva', spiele: null, legs: null }],
+    })
+    if (url.endsWith('/teams/2/spielerstatistik')) return Response.json({
+      jahr: 2026, halbjahr: 2, spieler: [{ name: 'Max Bauer', spiele: 3, legs: 7 }],
+    })
     if (url.includes('/erfolge?')) return Response.json([])
     return Response.json([
       { id: 1, name: 'ZumWohltäter 23', heimmannschaft: true },
@@ -127,6 +133,8 @@ describe('App-Navigation', () => {
     await flushPromises()
     expect(app.get('main table caption').text()).toBe('ZumWohltäter 23')
     expect(app.get('.cabinet').text()).toContain('Sommerturnier')
+    expect(app.findAll('.player-statistics tbody th, .player-statistics tbody td').map(cell => cell.text()))
+      .toEqual(['Eva', '–', '–'])
     expect(app.get('.cabinet').text()).toContain('4. Platz · 2026 · 2. Halbjahr')
     expect(app.get('.cabinet').text()).toContain('Vereinserfolg')
     expect(app.findAll('.cabinet li')).toHaveLength(2)
@@ -148,7 +156,10 @@ describe('App-Navigation', () => {
     expect(app.get('.cabinet').text()).toContain('Wintercup')
     expect(app.get('.cabinet').text()).not.toContain('Sommerturnier')
     expect(app.get('main table caption').text()).toBe('DC Ruit')
-    expect(app.findAll('main table')).toHaveLength(1)
+    const playerTable = app.get('.player-statistics')
+    expect(playerTable.text()).toContain('2. Halbjahr 2026')
+    expect(playerTable.findAll('thead th').map(cell => cell.text())).toEqual(['Name', 'Spiele', 'Legs'])
+    expect(playerTable.findAll('tbody th, tbody td').map(cell => cell.text())).toEqual(['Max Bauer', '3', '7'])
   })
 
   it('öffnet bei einem unbekannten URL-Abschnitt die Übersicht mit dem Karussell', () => {

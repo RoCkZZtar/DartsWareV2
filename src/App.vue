@@ -132,7 +132,8 @@ onUnmounted(() => {
       <PictureCarousel :teams="teams" v-if="activeSection.id === 'uebersicht'" />
       <MatchResults v-else-if="activeSection.id === 'ergebnisse'"
         :key="session?.accessToken" :token="role === 'ADMIN' || role === 'HAUPTADMIN' ? session?.accessToken : undefined" />
-      <TeamProfile v-else-if="activeTeam" :key="activeTeam.id" :team="activeTeam" />
+      <TeamProfile v-else-if="activeTeam" :key="activeTeam.id" :team="activeTeam"
+        :token="role === 'ADMIN' || role === 'HAUPTADMIN' ? session?.accessToken : undefined" />
       <PlayerProfile v-else-if="activeSection.id === 'spielerprofil' && session"
         :key="session.accessToken" :access-token="session.accessToken" />
       <section v-else-if="activeSection.id === 'teams'" class="team-index">
