@@ -9,6 +9,7 @@ import MatchResults from './components/MatchResults.vue'
 import TeamProfile from './components/TeamProfile.vue'
 import PlayerProfile from './components/PlayerProfile.vue'
 import TeamAdmin from './components/TeamAdmin.vue'
+import UserRoleAdmin from './components/UserRoleAdmin.vue'
 import TeamPagination from './components/TeamPagination.vue'
 import { useTeamPages } from './teamPages'
 import ScheduleCreator from './components/ScheduleCreator.vue'
@@ -17,6 +18,7 @@ import { loadHomeTeams, type Session, type Team } from './api'
 const { t } = useI18n({ useScope: 'local', messages })
 const session = ref<Session | null>(null)
 const role = computed(() => session.value?.role)
+const isAdmin = computed(() => role.value === 'ADMIN' || role.value === 'HAUPTADMIN')
 const homeTeams = ref<Team[]>([])
 const loadState = ref<'loading' | 'ready' | 'error'>('loading')
 let request: AbortController | undefined
@@ -53,9 +55,10 @@ const sections = computed(() => [
   ] },
   { id: 'ergebnisse', label: t('sections.ergebnisse'), href: '/ergebnisse', children: [] },
   ...(session.value ? [{ id: 'spielerprofil', label: t('sections.playerProfile'), href: '/#spielerprofil', children: [] }] : []),
-  ...(role.value === 'ADMIN' || role.value === 'HAUPTADMIN' ? [
+  ...(isAdmin.value ? [
     { id: 'admin', label: t('sections.admin'), children: [
       { id: 'admin-teams', label: t('sections.teams') },
+      { id: 'admin-nutzerrechte', label: t('sections.userRoles') },
       ...(role.value === 'HAUPTADMIN' ? [
         { id: 'liga-erstellen', label: t('sections.ligaErstellen') },
       ] : []),
@@ -90,7 +93,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 function onNavigate(id: string) {
-  if (id === 'admin-teams' || id === 'liga-erstellen' || window.matchMedia('(max-width: 600px)').matches) closeSidebar()
+  if (id.startsWith('admin-') || id === 'liga-erstellen' || window.matchMedia('(max-width: 600px)').matches) closeSidebar()
 }
 
 onMounted(() => {
@@ -137,11 +140,11 @@ onUnmounted(() => {
       <PlayerProfile v-else-if="activeSection.id === 'spielerprofil' && session"
         :key="session.accessToken" :access-token="session.accessToken" />
       <section v-else-if="activeSection.id === 'teams'" class="team-index team-directory" aria-labelledby="team-directory-title">
-        <header class="team-banner">
+        <header class="page-banner">
           <h2 id="team-directory-title">{{ t('teamDirectory') }}</h2>
         </header>
         <p v-if="loadState === 'error'" class="team-message" role="alert">{{ t('loadError') }}
-          <button type="button" class="team-action" @click="refreshHomeTeams">{{ t('retry') }}</button>
+          <button type="button" class="page-action" @click="refreshHomeTeams">{{ t('retry') }}</button>
         </p>
         <p v-else-if="loadState === 'loading'" class="team-message" role="status">{{ t('loading') }}</p>
         <template v-else>
@@ -163,6 +166,12 @@ onUnmounted(() => {
         :key="session.username"
         @home-teams-changed="refreshHomeTeams"
         :access-token="session.accessToken"
+      />
+      <UserRoleAdmin
+        v-else-if="activeSection.id === 'admin-nutzerrechte' && session && isAdmin"
+        :key="session.accessToken"
+        :access-token="session.accessToken"
+        :can-assign-admin="session.role === 'HAUPTADMIN'"
       />
       <ScheduleCreator
         v-else-if="activeSection.id === 'liga-erstellen' && session?.role === 'HAUPTADMIN'"

@@ -1,6 +1,15 @@
 export const api = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? ''
 
 export type Session = { username: string, accessToken: string, expiresAt: number, role?: string }
+export type AssignableUserRole = 'MEMBER' | 'TEAM_LEADER' | 'ADMIN'
+
+export async function changeUserRole(username: string, role: AssignableUserRole, token: string, signal: AbortSignal) {
+  const account = await request<{ id: string, role: AssignableUserRole }>(
+    `/users/${encodeURIComponent(username)}/role`, signal, { token, method: 'PATCH', body: { role } },
+  )
+  if (account?.id !== username || account.role !== role) throw new Error('Unconfirmed role change')
+  return account
+}
 
 export type Erfolg = {
   id: number, titel: string, position: number, saisonId: number, jahr: number, halbjahr: number, teamId: number | null
@@ -81,7 +90,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, signal: AbortSignal, options?: { token: string, body?: object, method?: 'PUT' | 'POST' }): Promise<T> {
+async function request<T>(path: string, signal: AbortSignal, options?: { token: string, body?: object, method?: 'PUT' | 'POST' | 'PATCH' }): Promise<T> {
   const response = await fetch(api + path, {
     signal,
     ...(options && {

@@ -153,14 +153,14 @@ function savePlayer() {
 
 <template>
   <section class="team-admin team-directory" :aria-busy="busy">
-    <header class="team-banner">
+    <header class="page-banner">
       <h2>{{ t('title') }}</h2>
-      <button v-if="loaded" type="button" class="team-action" :disabled="busy" aria-haspopup="dialog" @click="openDialog">
+      <button v-if="loaded" type="button" class="page-action" :disabled="busy" aria-haspopup="dialog" @click="openDialog">
         <span aria-hidden="true">+</span> {{ t('save') }}
       </button>
     </header>
     <p v-if="error && (!loaded || !selectedTeam)" class="team-message" role="alert">{{ error }}</p>
-    <button v-if="!loaded && !busy" type="button" class="team-action" @click="refresh">{{ t('retry') }}</button>
+    <button v-if="!loaded && !busy" type="button" class="page-action" @click="refresh">{{ t('retry') }}</button>
     <dialog ref="dialog" aria-labelledby="team-heading" @cancel="busy && $event.preventDefault()">
       <form @submit.prevent="saveTeam">
         <h3 id="team-heading">{{ t('save') }}</h3>
@@ -185,8 +185,8 @@ function savePlayer() {
         </label>
         <p v-if="dialogError" role="alert">{{ dialogError }}</p>
         <footer>
-          <button type="button" class="team-action secondary" :disabled="busy" @click="dialog?.close()">{{ t('cancel') }}</button>
-          <button type="submit" class="team-action" :disabled="busy || !draft.name">{{ t('save') }}</button>
+          <button type="button" class="page-action secondary" :disabled="busy" @click="dialog?.close()">{{ t('cancel') }}</button>
+          <button type="submit" class="page-action" :disabled="busy || !draft.name">{{ t('save') }}</button>
         </footer>
       </form>
     </dialog>
@@ -235,7 +235,7 @@ function savePlayer() {
                   </option>
                 </select>
               </label>
-              <button type="submit" class="team-action" :disabled="busy || !playerUsername">
+              <button type="submit" class="page-action" :disabled="busy || !playerUsername">
                 <span aria-hidden="true">+</span> {{ t('addPlayer') }}
               </button>
             </form>
@@ -246,7 +246,7 @@ function savePlayer() {
             </ul>
             <p v-else class="roster-empty">{{ t('noPlayers') }}</p>
           </template>
-          <button v-else-if="!busy" type="button" class="team-action roster-retry" @click="selectTeam(selectedTeam.id)">
+          <button v-else-if="!busy" type="button" class="page-action roster-retry" @click="selectTeam(selectedTeam.id)">
             {{ t('retry') }}
           </button>
         </section>
@@ -309,7 +309,7 @@ h3 { margin: 0; font: 900 clamp(20px, 2.6vw, 30px)/1.15 var(--display); }
   background: var(--yellow);
 }
 .player-form label { flex: 1 1 240px; font: 700 .875rem/1.3 var(--mono); }
-.player-form .team-action { min-height: 46px; }
+.player-form .page-action { min-height: 46px; }
 label { display: grid; gap: 8px; min-width: 0; }
 .roster-list { padding: 0; margin: 0; list-style: none; }
 .roster-list li, .roster-empty {
@@ -345,6 +345,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; m
 
 @media (max-width: 440px) {
   dialog form { grid-template-columns: minmax(0, 1fr); }
-  .player-form .team-action { width: 100%; }
+  .player-form .page-action { width: 100%; }
 }
 </style>
