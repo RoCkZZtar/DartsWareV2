@@ -22,11 +22,14 @@ function goTo(page: number) {
 </template>
 
 <style scoped>
-.team-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
+.team-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.team-pages span { font: 700 .875rem/1.3 var(--mono); }
 button {
-  min-height: 46px; padding: 8px 10px; font: inherit; color: inherit;
-  border: 1px solid var(--line); border-radius: 9px; background: var(--background); cursor: pointer;
+  min-height: 44px; padding: 8px 10px; font: inherit; font-weight: 700; color: inherit;
+  border: 2px solid var(--ink); border-radius: 0; background: var(--tile-surface);
+  box-shadow: 3px 3px 0 var(--ink); cursor: pointer;
 }
-button:disabled, button[aria-disabled='true'] { opacity: .6; cursor: default; }
+button:not(:disabled, [aria-disabled='true']):hover { background: var(--yellow); }
+button:disabled, button[aria-disabled='true'] { color: var(--muted); box-shadow: none; cursor: default; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>

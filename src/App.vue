@@ -136,19 +136,24 @@ onUnmounted(() => {
         :token="role === 'ADMIN' || role === 'HAUPTADMIN' ? session?.accessToken : undefined" />
       <PlayerProfile v-else-if="activeSection.id === 'spielerprofil' && session"
         :key="session.accessToken" :access-token="session.accessToken" />
-      <section v-else-if="activeSection.id === 'teams'" class="team-index">
-        <p v-if="loadState === 'error'" role="alert">{{ t('loadError') }}
-          <button @click="refreshHomeTeams">{{ t('retry') }}</button>
+      <section v-else-if="activeSection.id === 'teams'" class="team-index team-directory" aria-labelledby="team-directory-title">
+        <header class="team-banner">
+          <h2 id="team-directory-title">{{ t('teamDirectory') }}</h2>
+        </header>
+        <p v-if="loadState === 'error'" class="team-message" role="alert">{{ t('loadError') }}
+          <button type="button" class="team-action" @click="refreshHomeTeams">{{ t('retry') }}</button>
         </p>
-        <p v-else-if="loadState === 'loading'" role="status">{{ t('loading') }}</p>
+        <p v-else-if="loadState === 'loading'" class="team-message" role="status">{{ t('loading') }}</p>
         <template v-else>
           <label class="team-search">{{ t('teamSearch') }}
             <input v-model="teamSearch" type="search" />
           </label>
-          <p v-if="!teams.length">{{ t('noTeams') }}</p>
-          <p v-else-if="!visibleTeams.length" role="status">{{ t('noSearchResults') }}</p>
-          <ul v-else>
-            <li v-for="team in visibleTeams" :key="team.id"><a :href="'/#' + team.id">{{ team.label }}</a></li>
+          <p v-if="!teams.length" class="team-message">{{ t('noTeams') }}</p>
+          <p v-else-if="!visibleTeams.length" class="team-message" role="status">{{ t('noSearchResults') }}</p>
+          <ul v-else class="team-list">
+            <li v-for="team in visibleTeams" :key="team.id">
+              <a class="team-card" :href="'/#' + team.id"><strong>{{ team.label }}</strong></a>
+            </li>
           </ul>
           <TeamPagination :page="teamPage" :count="teamPageCount" @change="teamPage = $event" />
         </template>
@@ -212,14 +217,6 @@ body {
   min-width: 0;
   background: var(--background);
 }
-
-.team-index { width: min(760px, 92%); margin: clamp(24px, 5vw, 64px) auto; overflow-wrap: anywhere; }
-.team-index .team-search { display: grid; gap: 8px; width: min(100%, 360px); }
-.team-index input {
-  min-width: 0; min-height: 46px; padding: 10px 14px; font: inherit; color: inherit;
-  border: 1px solid var(--line); border-radius: 9px; background: var(--tile-surface);
-}
-.team-index input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .sidebar-backdrop {
   display: none;
