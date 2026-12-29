@@ -1,0 +1,23 @@
+{
+  "de": {
+    "title": "Nutzerrechte",
+    "changeRole": "Rolle ändern",
+    "username": "Benutzername",
+    "usernameHelp": "Gib den exakten Benutzernamen ein, den die Person zum Anmelden verwendet.",
+    "newRole": "Neue Rolle",
+    "chooseRole": "Rolle auswählen",
+    "roles": {
+      "MEMBER": "Mitglied",
+      "TEAM_LEADER": "Teamleiter",
+      "ADMIN": "Admin"
+    },
+    "save": "Rolle speichern",
+    "saving": "Rolle wird gespeichert …",
+    "saved": "{username} hat jetzt die Rolle „{role}“.",
+    "invalidUsername": "Bitte gib einen gültigen Benutzernamen ein.",
+    "sessionExpired": "Bitte melde dich erneut an.",
+    "denied": "Du hast keine Berechtigung, diesem Konto die ausgewählte Rolle zuzuweisen.",
+    "notFound": "Unter „{username}“ wurde kein Konto gefunden.",
+    "failed": "Die Rollenänderung konnte nicht bestätigt werden. Bitte versuche es erneut."
+  }
+}
